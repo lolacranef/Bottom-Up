@@ -8,26 +8,14 @@ import { addRisk, ethicsOf, AXIS_LABELS } from '@/engine/risk';
 import { TUNING, auditCost, chainComponents, eChainOf, isChainComplete } from '@/engine/scoring';
 import { RISK_AXES, type Chain, type Mineral, type RiskVector, type Source } from '@/engine/types';
 import { audio } from '@/lib/audio';
+import { mineFx } from '@/lib/mineFx';
 import { useGame } from '@/lib/store';
 import { Btn, BudgetBar, Divider, EBadge, RiskRadar } from '../ui/kit';
 import { Crystal } from './Intro';
+import { info, type Info } from './info';
+import { Companion, NextCTA } from '../ui/Companion';
 
 // ───────── shared ─────────
-interface Info {
-  id: string; label: string; sub: string; cost: number; risk: RiskVector; hidden?: Partial<RiskVector>; text: string;
-  sources?: Source[]; verify?: boolean; volatile?: boolean; grade?: number; method?: string;
-}
-
-function info(id: string): Info | undefined {
-  const s = SITE_BY_ID[id];
-  if (s) return { id, label: s.name, sub: `${s.method.replace('_', ' ')} · ${s.country}`, cost: s.costIndex, risk: s.risk, hidden: s.hiddenRisk, text: s.dossier, sources: s.sources, verify: s.verify, volatile: s.volatile, grade: s.grade, method: s.method };
-  const p = PROCESSOR_BY_ID[id];
-  if (p) return { id, label: p.brand, sub: `${p.archetype} · ${p.location} · ${p.speed}`, cost: p.costIndex, risk: p.risk, hidden: p.hiddenRisk, text: p.notes };
-  const r = ROUTE_BY_ID[id];
-  if (r) return { id, label: r.name, sub: `${r.days} days · cost ×${r.costMod}`, cost: 100 * r.costMod, risk: r.risk, text: r.notes, volatile: r.volatile };
-  return undefined;
-}
-
 function useHuman() {
   useGame((s) => s.tick);
   const h = useGame((s) => s.game?.players.find((p) => p.id === 'human'));
@@ -48,10 +36,10 @@ function OptionRow({ id, selected, onClick, share }: { id: string; selected: boo
   return (
     <button className={`option ${selected ? 'selected' : ''} ${v.E < 40 ? 'ember' : ''}`} onClick={() => { onClick(); audio.chime(v.E >= 60 ? 1.3 : 0.6); }} onFocus={onClick} aria-pressed={selected}
       aria-label={`${i.label}, cost ${i.cost}, ethics ${Math.round(v.E)}`}>
-      <span style={{ fontSize: 13 }}>{i.label}{share !== undefined && share < 1 && <span className="chip gilt" style={{ marginLeft: 6 }}>{Math.round(share * 100)}%</span>}</span>
+      <span style={{ fontSize: 16.5, fontWeight: 600, color: '#F3F7FA' }}>{i.label}{share !== undefined && share < 1 && <span className="chip gilt" style={{ marginLeft: 6 }}>{Math.round(share * 100)}%</span>}</span>
       <EBadge E={v.E} hidden={v.hiddenShown} />
-      <span className="muted" style={{ fontSize: 12.5 }}>{i.sub}{i.volatile && ' · ⟳'}</span>
-      <span className="num muted" style={{ fontSize: 12.5, textAlign: 'right' }}>cost {i.cost}{grade && ` · grade ${grade}`}</span>
+      <span style={{ fontSize: 14, color: 'rgba(234,248,255,.82)' }}>{i.sub}{i.volatile && ' · ⟳'}</span>
+      <span className="num" style={{ fontSize: 14, textAlign: 'right', color: 'rgba(234,248,255,.85)' }}>cost {i.cost}{grade && ` · grade ${grade}`}</span>
     </button>
   );
 }
@@ -60,8 +48,7 @@ function Dossier({ id }: { id?: string }) {
   const h = useHuman();
   const g = useGame((s) => s.game);
   const carto = useGame((s) => s.cartoUsedRound);
-  const reveal = useGame((s) => s.cartographerReveal);
-  if (!id) return <p className="muted narr" style={{ fontSize: 16 }}>Select an option to read its dossier.</p>;
+  if (!id) return <p className="muted narr" style={{ fontSize: 18 }}>Select an option to read its dossier.</p>;
   const i = info(id);
   if (!i) return null;
   const revealed = !!h?.revealed.has(id);
@@ -69,38 +56,38 @@ function Dossier({ id }: { id?: string }) {
   const canCarto = h?.envoy === 'cartographer' && !revealed && g && carto !== g.round;
   return (
     <div>
-      <div className="hero" style={{ fontSize: 20, fontStyle: 'italic' }}>{i.label}</div>
+      <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{i.label}</div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <RiskRadar risk={v.risk} hidden={revealed && i.hidden ? addRisk(i.risk, i.hidden) : undefined} size={170} label={i.label} />
-        <div style={{ fontSize: 12.5, lineHeight: 1.7 }}>
+        <RiskRadar risk={v.risk} hidden={revealed && i.hidden ? addRisk(i.risk, i.hidden) : undefined} size={190} label={i.label} />
+        <div style={{ fontSize: 15, lineHeight: 1.75 }}>
           {RISK_AXES.map((a) => (
             <div key={a} title={AXIS_LABELS[a]}>
-              <span className="mono muted">{a}</span>{' '}
+              <span className="mono" style={{ color: 'rgba(234,248,255,.8)' }}>{a}</span>{' '}
               <span className="num" style={{ color: v.risk[a] >= 70 ? 'var(--ember)' : v.risk[a] >= 40 ? 'var(--gilt)' : 'var(--veyra-teal)' }}>{Math.round(v.risk[a])}</span>
               {revealed && i.hidden?.[a] ? <span style={{ color: 'var(--lilac-core)' }}> +{i.hidden[a]}</span> : null}
             </div>
           ))}
         </div>
       </div>
-      <p className="narr" style={{ fontSize: 15, lineHeight: 1.45, margin: '6px 0' }}>{i.text}</p>
+      <p className="narr" style={{ fontSize: 18, lineHeight: 1.55, margin: '8px 0', color: '#F3F7FA' }}>{i.text}</p>
       {revealed && i.hidden && <p className="chip violet">Violet smoke: hidden subtier risk revealed</p>}
-      {!revealed && <p className="muted" style={{ fontSize: 12.5 }}>Subtier: unaudited. A Traceability Audit reveals what lies upstream.</p>}
-      {canCarto && <Btn small onClick={() => reveal(id)}>Cartographer: reveal hidden risk</Btn>}
+      {!revealed && <p style={{ fontSize: 14.5, color: 'rgba(234,248,255,.78)' }}>Subtier: unaudited. A Traceability Audit reveals what lies upstream.</p>}
+      {canCarto && <p style={{ fontSize: 14.5, color: 'var(--gilt)' }}>✧ Your Cartographer can reveal this option’s hidden risk (left).</p>}
       {i.sources && i.sources.length > 0 && (
         <div style={{ marginTop: 8 }}>
-          {i.sources.map((s) => <div key={s.url} style={{ fontSize: 12 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="muted">({s.date})</span></div>)}
+          {i.sources.map((s) => <div key={s.url} style={{ fontSize: 14 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="muted">({s.date})</span></div>)}
         </div>
       )}
-      {i.verify && !i.text.includes('verify') && <p className="muted" style={{ fontSize: 12 }}>Stated from general knowledge; flagged for verification.</p>}
+      {i.verify && !i.text.includes('verify') && <p className="muted" style={{ fontSize: 13.5 }}>Stated from general knowledge; flagged for verification.</p>}
     </div>
   );
 }
 
-function Panel({ title, chapter, children, width = 500 }: { title: string; chapter: string; children: React.ReactNode; width?: number }) {
+function Panel({ title, chapter, children }: { title: string; chapter: string; children: React.ReactNode }) {
   return (
-    <div className="glass scroll" style={{ position: 'absolute', right: 22, top: 78, bottom: 48, width, padding: 22, animation: 'rise .7s ease both' }}>
-      <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>{chapter}</div>
-      <h2 className="hero" style={{ fontSize: 30, margin: '2px 0 10px', fontStyle: 'italic' }}>{title}</h2>
+    <div className="glass scroll side-panel" style={{ position: 'absolute', right: 22, top: 78, bottom: 48, width: 'min(620px, 44vw)', padding: '24px 26px', animation: 'rise .7s ease both', background: 'linear-gradient(180deg, rgba(22,18,56,.88), rgba(12,10,34,.92))' }}>
+      <div className="italiana" style={{ fontSize: 13, color: 'var(--gilt)' }}>{chapter}</div>
+      <h2 className="hero" style={{ fontSize: 34, margin: '2px 0 12px', fontStyle: 'italic' }}>{title}</h2>
       {children}
     </div>
   );
@@ -108,7 +95,7 @@ function Panel({ title, chapter, children, width = 500 }: { title: string; chapt
 
 function Footer({ children }: { children: React.ReactNode }) {
   return (
-    <div className="glass" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', top: 82, padding: '10px 18px', display: 'flex', gap: 16, alignItems: 'center', marginLeft: -240 }}>
+    <div className="glass" style={{ position: 'absolute', left: 22, top: 82, maxWidth: 'calc(100vw - min(620px, 44vw) - 66px)', padding: '10px 18px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
       {children}
     </div>
   );
@@ -160,6 +147,9 @@ function SitePicker() {
   const focusSite = focus && SITE_BY_ID[focus]?.mineral === mineral ? focus : primary;
   const assign = (id: string) => {
     setDraft((c) => { c.sites[mineral] = [{ siteId: id, share: 1 }]; });
+    const after = useGame.getState().draft;
+    const next = g.product.bom.find((b) => b.mineral !== mineral && !(after.sites[b.mineral]?.length));
+    if (next) setTimeout(() => set({ atlasMineral: next.mineral, focus: undefined }), 650);
     const E = ethicsOf(h?.revealed.has(id) ? addRisk(SITE_BY_ID[id].risk, SITE_BY_ID[id].hiddenRisk) : SITE_BY_ID[id].risk);
     say(E >= 60 ? 'pick_clean' : 'pick_ember');
   };
@@ -180,7 +170,7 @@ function SitePicker() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 8px' }}>
         <Crystal mineral={mineral} size={16} />
-        <span className="muted" style={{ fontSize: 13 }}>{MINERAL_GLOW[mineral].form}. Choose a site, or blend two for diversification.</span>
+        <span style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>{MINERAL_GLOW[mineral].form}. Choose a site, or blend two for diversification.</span>
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {sitesFor(mineral).map((s) => {
@@ -215,6 +205,8 @@ export function AtlasStage() {
         <span className="muted" style={{ fontSize: 12.5 }}>Chain E <span className="num">{Math.round(draftE(draft, h?.revealed))}</span></span>
         <Btn primary small disabled={!allSites || draftCost() > TUNING.roundBudget} onClick={() => go('extraction')}>Strike the veins</Btn>
       </Footer>
+      <Companion />
+      <NextCTA ready={allSites} label={draftCost() > TUNING.roundBudget ? 'Over budget: trim a site' : 'Strike the veins'} hint={`Every vein is chosen. Chain E ${Math.round(draftE(draft, h?.revealed))}.`} onGo={() => { if (draftCost() <= TUNING.roundBudget) go('extraction'); }} />
       <Panel chapter="V · The Site Atlas" title="Where will you open the earth?">
         <SitePicker />
       </Panel>
@@ -248,24 +240,29 @@ export function ExtractionStage() {
   const site = sites[k];
   const copy = site ? METHOD_COPY[site.method] : undefined;
   useEffect(() => { if (site) set({ focus: site.id }); setCharge(0); setGems(0); }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chargeRef = useRef(0);
   useEffect(() => {
     if (copy?.sober) { const t = setTimeout(() => setGems(Math.round(site!.grade / 10)), reduced ? 0 : 1800); return () => clearTimeout(t); }
     let raf = 0;
+    chargeRef.current = 0;
     const loop = () => {
-      setCharge((c) => {
-        const n = holding.current ? Math.min(1, c + 0.02) : Math.max(0, c - 0.03);
-        if (n >= 1 && holding.current) {
-          holding.current = false;
-          const count = Math.round(site!.grade / 10);
-          for (let i = 0; i < count; i++) setTimeout(() => { setGems((x) => x + 1); audio.chime(0.7 + i * 0.08); }, i * 90);
-          return 0;
-        }
-        return n;
-      });
+      let n = holding.current ? Math.min(1, chargeRef.current + 0.014) : Math.max(0, chargeRef.current - 0.03);
+      if (n >= 1 && holding.current) {
+        holding.current = false;
+        n = 0;
+        mineFx.burst++;
+        audio.drill(0);
+        audio.thud();
+        const count = Math.round(site!.grade / 10);
+        for (let i = 0; i < count; i++) setTimeout(() => { setGems((x) => x + 1); audio.chime(0.7 + i * 0.08); }, 250 + i * 90);
+      } else audio.drill(n);
+      chargeRef.current = n;
+      mineFx.charge = n;
+      setCharge(n);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); mineFx.charge = 0; audio.drill(0); };
   }, [k, copy?.sober]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!g || !site || !copy) return null;
   const E = ethicsOf(site.risk);
@@ -285,7 +282,7 @@ export function ExtractionStage() {
             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') holding.current = true; }} onKeyUp={() => (holding.current = false)}
             style={{ width: 320, background: `linear-gradient(90deg, rgba(60,242,214,.35) ${charge * 100}%, rgba(7,7,11,.5) ${charge * 100}%)` }}
           >
-            {copy.verb}
+            {charge > 0.02 ? `${copy.verb.replace(/^Hold (to )?/, '').replace(/^./, (c) => c.toUpperCase())} · ${Math.round(charge * 100)}%` : copy.verb}
           </button>
         )}
         <div style={{ display: 'flex', justifyContent: 'center', gap: 6, minHeight: 40, marginTop: 14, flexWrap: 'wrap' }} aria-live="polite">
@@ -322,7 +319,7 @@ function RefinerPicker() {
           </button>
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 13 }}>China dominates processing for most critical minerals. That makes it the cheap, fast choice, and it carries export-control exposure.</p>
+      <p style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>China dominates processing for most critical minerals. That makes it the cheap, fast choice, and it carries export-control exposure.</p>
       <div style={{ display: 'grid', gap: 8 }}>
         {refinersFor(m).map((r) => <OptionRow key={r.id} id={r.id} selected={chosen === r.id} onClick={() => set({ focus: r.id })} />)}
       </div>
@@ -330,7 +327,12 @@ function RefinerPicker() {
       <Dossier id={f} />
       {f && PROCESSOR_BY_ID[f] && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-          <Btn small primary onClick={() => setDraft((c) => { c.refiners[m] = f; })}>Refine {MINERAL_LABEL[m]} here</Btn>
+          <Btn small primary onClick={() => {
+            setDraft((c) => { c.refiners[m] = f; });
+            const after = useGame.getState().draft;
+            const next = g.product.bom.find((b) => !after.refiners[b.mineral]);
+            if (next) setTimeout(() => { setM(next.mineral); set({ focus: undefined }); }, 650);
+          }}>{chosen === f ? 'Refining here ✓' : `Refine ${MINERAL_LABEL[m]} here`}</Btn>
           <Btn small onClick={() => setDraft((c) => { for (const b of g.product.bom) if (refinersFor(b.mineral).some((x) => x.id === f)) c.refiners[b.mineral] = f; })}>Use for every eligible stream</Btn>
         </div>
       )}
@@ -348,6 +350,8 @@ export function RefineryStage() {
   return (
     <div className="stage">
       <Footer><BudgetAndAudit /><Btn primary small disabled={!ok || draftCost() > TUNING.roundBudget} onClick={() => go('forge')}>To the Forge</Btn></Footer>
+      <Companion />
+      <NextCTA ready={ok} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'To the Forge'} hint="Every stream has a refiner." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('forge'); }} />
       <Panel chapter="VII · The Refinery" title="Who purifies the ore?"><RefinerPicker /></Panel>
     </div>
   );
@@ -377,6 +381,8 @@ export function ForgeStage() {
   return (
     <div className="stage">
       <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.forge || draftCost() > TUNING.roundBudget} onClick={() => go('passage')}>To the Passage</Btn></Footer>
+      <Companion />
+      <NextCTA ready={!!draft.forge} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'To the Passage'} hint="The halos are lit." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('passage'); }} />
       <Panel chapter="VIII · The Forge" title="Where are the halos lit?"><ForgePicker /></Panel>
     </div>
   );
@@ -412,6 +418,8 @@ export function PassageStage() {
   return (
     <div className="stage">
       <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.carrier || !draft.route || draftCost() > TUNING.roundBudget} onClick={() => go('market')}>Set sail for market</Btn></Footer>
+      <Companion />
+      <NextCTA ready={!!draft.carrier && !!draft.route} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Set sail for market'} hint="Carrier and route are set." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('market'); }} />
       <Panel chapter="IX · The Passage" title="Which seas carry it?"><PassagePicker /></Panel>
     </div>
   );
@@ -439,6 +447,7 @@ export function AdjustStage() {
         <Btn small onClick={() => set({ draft: cloneChain(h.chain) })} disabled={!changed.length}>Hold</Btn>
         <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('market')}>Commit round {g.round}</Btn>
       </Footer>
+      <Companion />
       <Panel chapter={`Round ${g.round} of ${g.config.rounds} · Adjust`} title="Switch, diversify, audit or hold">
         {oracle && <p className="chip violet" style={{ marginBottom: 10 }}>Glass Oracle: the next card is a {oracle} event</p>}
         <div className="tabs" style={{ marginBottom: 12 }}>

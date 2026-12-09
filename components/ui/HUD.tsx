@@ -85,7 +85,7 @@ export function HUD() {
       )}
 
       {/* envoy corner */}
-      {envoy && !['threshold', 'reveal'].includes(stage) && (
+      {envoy && !['threshold', 'reveal', 'atlas', 'refinery', 'forge', 'passage', 'adjust'].includes(stage) && (
         <div className="glass" style={{ position: 'fixed', left: 22, bottom: 56, maxWidth: 360, padding: '12px 16px', display: 'flex', gap: 12, zIndex: 5, alignItems: 'flex-start' }} aria-live="polite">
           <div style={{ fontSize: 28, color: envoy.color, textShadow: `0 0 18px ${envoy.color}`, animation: 'pulse 3s infinite' }} aria-hidden>{envoy.glyph}</div>
           <div>

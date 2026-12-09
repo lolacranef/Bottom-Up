@@ -1,5 +1,6 @@
 'use client';
 import { OrbitControls, Sparkles, Stars } from '@react-three/drei';
+import { MiningFX } from './MiningFX';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
@@ -24,7 +25,7 @@ const RIG: Record<Stage, { dist: number; dim: number; auto: boolean; offset?: [n
   draw: { dist: 10, dim: 0.3, auto: true, offset: [0, -1.2] },
   manifest: { dist: 7, dim: 0.7, auto: true },
   atlas: { dist: 5.0, dim: 1, auto: false },
-  extraction: { dist: 3.4, dim: 1, auto: false },
+  extraction: { dist: 4.1, dim: 0.85, auto: false },
   refinery: { dist: 5.4, dim: 1, auto: false },
   forge: { dist: 5.6, dim: 1, auto: false },
   passage: { dist: 6.6, dim: 1, auto: false },
@@ -62,8 +63,8 @@ function CameraRig({ stage, target, reduced }: { stage: Stage; target?: [number,
   const goal = useMemo(() => {
     if (stage === 'unveiling') return new THREE.Vector3(0, 1.9, 4.4);
     const dir = target ? latLngToVec3(target[0], target[1], 1).normalize() : camera.position.clone().normalize();
-    // tilt slightly north for a pleasing three-quarter view
-    dir.y += 0.15;
+    // tilt slightly north for a pleasing three-quarter view; in extraction tilt south so the mine sits above the panel
+    if (stage === 'extraction') dir.y -= 0.22; else dir.y += 0.15;
     return dir.normalize().multiplyScalar(rig.dist);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, target?.[0], target?.[1]]);
@@ -172,6 +173,9 @@ function World() {
           {!showForges && draft.forge && <Beacon latLng={PROCESSOR_BY_ID[draft.forge].latLng} E={ethicsOf(PROCESSOR_BY_ID[draft.forge].risk)} />}
           <Chokepoints flare={flare} />
           {showLanes && <ShippingLanes forgeId={draft.forge} routeId={draft.route} carrierId={draft.carrier} />}
+          {stage === 'extraction' && focus && SITE_BY_ID[focus] && (
+            <MiningFX key={focus} latLng={SITE_BY_ID[focus].latLng} method={SITE_BY_ID[focus].method} mineral={SITE_BY_ID[focus].mineral} reduced={reduced} />
+          )}
           {!reduced && <Sparkles count={160} scale={7} size={2.2} speed={0.25} color="#3CF2D6" opacity={0.5} />}
         </Globe>
       )}

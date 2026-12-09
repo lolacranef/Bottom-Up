@@ -89,6 +89,45 @@ class Audio {
     n.start(t + 0.05);
   }
 
+  private drillNodes?: { noiseGain: GainNode; band: BiquadFilterNode; rumble: OscillatorNode; rumbleGain: GainNode; grit: GainNode };
+
+  /** Hold-to-mine drone: grinding noise + rising rumble. level 0..1; 0 fades it out. */
+  drill(level: number) {
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    if (!this.drillNodes) {
+      if (level <= 0) return;
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = 1.6; band.frequency.value = 400;
+      const noiseGain = ctx.createGain(); noiseGain.gain.value = 0;
+      src.connect(band).connect(noiseGain).connect(this.master);
+      // grit: amplitude-modulated noise for a chattering, stone-on-steel texture
+      const grit = ctx.createGain(); grit.gain.value = 0;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+      const am = ctx.createGain(); am.gain.value = 0.5;
+      const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 23;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 0.5; lfo.connect(lfoG).connect(am.gain);
+      src.connect(hp).connect(am).connect(grit).connect(this.master);
+      const rumble = ctx.createOscillator(); rumble.type = 'sawtooth'; rumble.frequency.value = 45;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+      const rumbleGain = ctx.createGain(); rumbleGain.gain.value = 0;
+      rumble.connect(lp).connect(rumbleGain).connect(this.master);
+      src.start(); rumble.start(); lfo.start();
+      this.drillNodes = { noiseGain, band, rumble, rumbleGain, grit };
+    }
+    const n = this.drillNodes, t = ctx.currentTime, l = Math.max(0, Math.min(1, level));
+    n.noiseGain.gain.setTargetAtTime(0.09 * l, t, 0.05);
+    n.band.frequency.setTargetAtTime(300 + 1600 * l * l, t, 0.05);
+    n.rumble.frequency.setTargetAtTime(40 + 70 * l, t, 0.05);
+    n.rumbleGain.gain.setTargetAtTime(0.07 * l, t, 0.05);
+    n.grit.gain.setTargetAtTime(0.025 * l * l, t, 0.05);
+  }
+
   /** Final chord: major for clean chains, minor for dirty. */
   chord(major: boolean) {
     const root = 196;

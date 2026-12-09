@@ -132,7 +132,7 @@ export function BudgetBar({ cost, budget }: { cost: number; budget: number }) {
   const over = cost > budget;
   const pct = Math.min(100, (cost / budget) * 100);
   return (
-    <div style={{ width: 340 }} aria-label={`Round budget: ${Math.round(cost)} of ${budget}`}>
+    <div style={{ width: 250 }} aria-label={`Round budget: ${Math.round(cost)} of ${budget}`}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }} className="muted">
         <span className="italiana" style={{ fontSize: 12 }}>Round budget</span>
         <span className="num" style={{ color: over ? 'var(--ember)' : 'var(--gilt)' }}>{Math.round(cost)} / {budget}</span>
