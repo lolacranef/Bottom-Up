@@ -1,0 +1,33 @@
+import type { Source } from '../types';
+
+// Appendix A — retrieved December 8, 2026. Re-verify volatile (⟳) items before release.
+export const SRC = {
+  iea_cobalt: { title: 'IEA Policy Database — DRC ARECOMS Decision No. 004/2025, Cobalt Quota System', url: 'https://www.iea.org/policies/29138', date: '2025-10' },
+  mt_cobalt: { title: 'Mining Technology — Congo to lift cobalt export ban and launch quotas', url: 'https://www.mining-technology.com/newsletters/congo-to-lift-cobalt-export-ban-and-launch-quotas', date: '2025-10' },
+  mining_backlog: { title: 'Mining.com / Reuters — Congo miners urge urgent talks to clear cobalt export backlog', url: 'https://www.mining.com/web/congo-miners-urge-urgent-talks-to-clear-cobalt-export-backlog', date: '2026' },
+  bloomberg_quota: { title: 'Bloomberg Law — Congo Orders Cobalt Miners to Give Up Unused Export Quotas', url: 'https://news.bloomberglaw.com/international-trade/congo-orders-cobalt-miners-to-give-up-unused-export-quotas-2', date: '2026-06-30' },
+  semafor_quota: { title: 'Semafor — DR Congo’s cobalt quotas force miners to stockpile, pivot, or pause', url: 'https://www.semafor.com/article/05/04/2026/dr-congos-cobalt-quotas-force-miners-to-stockpile-pivot-or-pause', date: '2026-05-04' },
+  skillings_paused: { title: 'Skillings — China’s critical minerals export controls: what is paused and what stays in force', url: 'https://www.skillings.net/chinas-critical-minerals-export/', date: '2026-11-25' },
+  skillings_tracker: { title: 'Skillings — China export controls tracker', url: 'https://www.skillings.net/china-export-controls/', date: '2026-11-14' },
+  sp_ree_ban: { title: 'S&P Global — China bans rare earth exports to 14 European companies', url: 'https://www.spglobal.com/energy/en/news-research/latest-news/metals/072426-china-bans-rare-earth-exports-to-14-european-companies', date: '2026-07' },
+  sp_factbox: { title: 'S&P Global — FACTBOX: China’s export controls weigh on global critical minerals supply', url: 'https://www.spglobal.com/energy/en/news-research/latest-news/metals/090926-factbox-chinas-export-controls-weigh-on-global-critical-minerals-supply', date: '2026-09' },
+  lloyds_nov: { title: 'Lloyd’s List Intelligence — Red Sea Brief, 26 November 2026', url: 'https://www.lloydslistintelligence.com/resources/blog/red-sea-brief---26-november-2026', date: '2026-11-26' },
+  lloyds_sep: { title: 'Lloyd’s List Intelligence — Red Sea Brief, 18 September 2026', url: 'https://www.lloydslistintelligence.com/resources/blog/red-sea-brief-18-september-2026', date: '2026-09-18' },
+  lloyds_aug: { title: 'Lloyd’s List Intelligence — Red Sea Brief, 27 August 2026', url: 'https://www.lloydslistintelligence.com/resources/blog/red-sea-brief-27-august-2026', date: '2026-08-27' },
+  almonitor: { title: 'Al-Monitor — Tankers keep sailing Red Sea despite Houthi threats', url: 'https://al-monitor.com/originals/2026/07/tankers-keep-sailing-red-sea-despite-houthi-threats-saudi-oil-lifeline-faces', date: '2026-07' },
+  seatrade: { title: 'Seatrade Maritime — Is the Red Sea safe?', url: 'https://seatrade-maritime.com/containers/is-the-red-sea-safe-', date: '2026-10' },
+  cri_nickel: { title: 'Climate Rights International — Indonesia: Nickel Industry Threatens Women’s Rights', url: 'https://cri.org/indonesia-nickel-industry-threatens-womens-rights', date: '2026-10' },
+  pulitzer_nickel: { title: 'Pulitzer Center — From Indonesia’s Hallowed Forests to Volkswagen’s Electric Cars', url: 'https://pulitzercenter.org/stories/indonesias-hallowed-forests-volkswagens-electric-cars-dirty-nickel-trail', date: '2026' },
+  mightyearth: { title: 'Mighty Earth — The Human & Environmental Toll of Nickel Mining in Indonesia', url: 'https://mightyearth.org/wp-content/uploads/2026/05/The-Human-Environmental-Toll-of-Nickel-Mining-in-Indonesia_-May-2026_ME_SB.pdf', date: '2026-05' },
+  earthworks: { title: 'Earthworks — Indonesia’s Nickel Boom Puts People in Harm’s Way', url: 'https://earthworks.org/blog/new-report-indonesias-nickel-boom-puts-people-in-harms-way', date: '2026' },
+  irrawaddy: { title: 'The Irrawaddy — Myanmar Rare Earth Exports Surge Amid Illusion of Regime Control', url: 'https://www.irrawaddy.com/news/burma/myanmar-rare-earth-exports-surge-amid-illusion-of-regime-control.html', date: '2026' },
+  stimson: { title: 'Stimson Center — Rare Earth Mining in Myanmar Expands to TNLA-Held Territory', url: 'https://www.stimson.org/2026/rare-earth-mining-in-myanmar-expands-to-tnla-held-territory', date: '2026' },
+  ces_myanmar: { title: 'CES Intelligence — Myanmar 2026 Geopolitical Risk Assessment', url: 'https://www.ces-intelligence.com/analysis/myanmar-2026-geopolitical-risk-assessment', date: '2026' },
+  dhs_uflpa: { title: 'DHS — Addition of 43 Companies to the UFLPA Entity List', url: 'https://www.dhs.gov/news/2026/07/31/dhs-announces-addition-43-companies-uflpa-entity-list', date: '2026-07-31' },
+  kharon: { title: 'Kharon — DHS Added 43 Chinese Firms to the UFLPA Entity List', url: 'https://www.kharon.com/resources/article/forced-labor/dhs-uflpa-entity-list-additions', date: '2026-08' },
+  fredlaw: { title: 'Fredrikson — New UFLPA Entity List Additions May Affect Your Supply Chain', url: 'https://www.fredlaw.com/alert-action-needed-new-uflpa-entity-list-additions-may-affect-your-supply-chain', date: '2026-08' },
+  climatehome: { title: 'Climate Home News — Landmark deal to share Chile’s lithium windfall fractures Indigenous communities', url: 'https://www.climatechangenews.com/2026/03/18/landmark-deal-to-share-chiles-lithium-windfall-fractures-indigenous-communities', date: '2026-03-18' },
+  riotimes: { title: 'Rio Times — Atacama Lithium: US$3 Billion Plan to End Freshwater Use', url: 'https://www.riotimesonline.com/novandinos-us3bn-atacama-lithium-bet-hinges-on-water', date: '2026' },
+  devpolicy: { title: 'Devpolicy Blog — The Lithium Triangle: land rights and loss in Chile’s Atacama Desert', url: 'https://devpolicy.org/the-lithium-triangle-land-rights-and-loss-in-chiles-atacama-desert-20260404', date: '2026-04-04' },
+  sayari_huayou: { title: 'Sayari — Zhejiang Huayou Cobalt Co., Ltd. entity record', url: 'https://graph.sayari.com/resource/entity/GstlFKZ-29D5gm8p3Xg6mw', date: '2026-12-08' },
+} satisfies Record<string, Source>;

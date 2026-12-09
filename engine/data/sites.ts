@@ -1,0 +1,350 @@
+// Spec §8 — Mine sites. Cost index 100 = global median; E is reproduced exactly via mkRisk().
+// Sites flagged `verify` were authored from general knowledge for minerals the spec lists in a
+// product BOM but does not tabulate. Their dossiers are deliberately cautious; verify before release.
+import { mkRisk } from '../risk';
+import type { Mineral, MiningMethod, RiskVector, Site, Source } from '../types';
+import { SRC } from './sources';
+
+interface SiteSpec {
+  id: string;
+  mineral: Mineral;
+  name: string;
+  country: string;
+  latLng: [number, number];
+  method: MiningMethod;
+  cost: number;
+  grade: number;
+  E: number;
+  em: Partial<RiskVector>;
+  hidden?: Partial<RiskVector>;
+  dossier: string;
+  sources?: Source[];
+  volatile?: boolean;
+  liveQuery?: string;
+  verify?: boolean;
+  tags?: string[];
+  capacity?: number;
+}
+
+const s = (x: SiteSpec): Site => ({
+  id: x.id,
+  mineral: x.mineral,
+  name: x.name,
+  country: x.country,
+  latLng: x.latLng,
+  method: x.method,
+  costIndex: x.cost,
+  grade: x.grade,
+  capacity: x.capacity ?? 6,
+  risk: mkRisk(x.E, x.em),
+  hiddenRisk: x.hidden,
+  dossier: x.dossier,
+  sources: x.sources ?? [],
+  volatile: x.volatile,
+  liveQuery: x.liveQuery,
+  verify: x.verify,
+  tags: x.tags,
+});
+
+const VERIFY_NOTE = ' (Stated from general knowledge; verify before release.)';
+
+export const SITES: Site[] = [
+  // ───────── 8.1 Cobalt ─────────
+  s({ id: 'cobalt_kolwezi_mixed', mineral: 'cobalt', name: 'Kolwezi, DRC: industrial, mixed artisanal inflow', country: 'COD', latLng: [-10.71, 25.47], method: 'open_pit', cost: 70, grade: 95, E: 30,
+    em: { LAB: 1, GOV: 0.8, SAN: 0.6, CON: 0.45, ENV: 0.5, CHK: 0.55 }, hidden: { LAB: 18 }, tags: ['drc'], volatile: true, liveQuery: 'DRC cobalt export quota',
+    dossier: 'The DRC supplies over 70% of global cobalt. In October 2025 a months-long export ban gave way to a quota regime capping exports at 96,600 t a year for 2026–2027. Artisanal ore, including child-mined ore, can blend into industrial streams.',
+    sources: [SRC.iea_cobalt, SRC.mt_cobalt, SRC.semafor_quota] }),
+  s({ id: 'cobalt_kolwezi_cert', mineral: 'cobalt', name: 'Kolwezi, DRC: certified industrial-only, traceability program', country: 'COD', latLng: [-10.6, 25.9], method: 'open_pit', cost: 95, grade: 90, E: 62,
+    em: { SAN: 0.9, GOV: 0.75, CHK: 0.6, LAB: 0.25, CON: 0.25, ENV: 0.35 }, tags: ['drc'], capacity: 2, volatile: true, liveQuery: 'DRC cobalt export quota',
+    dossier: 'Industrial-only feed with chain-of-custody tracing removes most artisanal mixing, but the quota regime still binds. In June 2026 Congo ordered miners to surrender unused first-half quotas.',
+    sources: [SRC.bloomberg_quota, SRC.mining_backlog] }),
+  s({ id: 'cobalt_indonesia', mineral: 'cobalt', name: 'Halmahera, Indonesia: HPAL nickel by-product', country: 'IDN', latLng: [-0.6, 127.9], method: 'hpal', cost: 80, grade: 70, E: 35,
+    em: { ENV: 1, LAB: 0.55, GOV: 0.6, CHK: 0.45, CON: 0.1, SAN: 0.2 }, hidden: { ENV: 12 }, tags: ['indonesia'],
+    dossier: 'Cobalt recovered from high-pressure acid leaching of laterite nickel. The process runs on captive coal power and is tied to deforestation and land conflicts with communities.',
+    sources: [SRC.mightyearth, SRC.earthworks] }),
+  s({ id: 'cobalt_wa', mineral: 'cobalt', name: 'Murrin Murrin-type operation, Western Australia', country: 'AUS', latLng: [-28.8, 121.9], method: 'open_pit', cost: 130, grade: 60, E: 88,
+    em: { ENV: 0.6, CHK: 0.5, GOV: 0.15, LAB: 0.1, CON: 0.02, SAN: 0.05 },
+    dossier: 'A stable jurisdiction with strong labor and environmental enforcement. Costs are high and volumes lower.' }),
+  s({ id: 'cobalt_nordic', mineral: 'cobalt', name: 'Kokkola, Finland: recycled + domestic feed', country: 'FIN', latLng: [63.84, 23.13], method: 'recycled', cost: 140, grade: 55, E: 92,
+    em: { CHK: 0.6, ENV: 0.4, GOV: 0.1, LAB: 0.1, CON: 0.02, SAN: 0.1 }, tags: ['recycled'],
+    dossier: 'Nordic refining hub blending recycled battery black mass with domestic feed. Small scale, premium cost, very clean provenance.' }),
+
+  // ───────── 8.2 Nickel ─────────
+  s({ id: 'nickel_morowali', mineral: 'nickel', name: 'Morowali, Central Sulawesi: industrial park, HPAL', country: 'IDN', latLng: [-2.8, 122.1], method: 'hpal', cost: 60, grade: 90, E: 22,
+    em: { ENV: 1, LAB: 0.8, GOV: 0.7, CHK: 0.5, CON: 0.15, SAN: 0.3 }, hidden: { LAB: 14 }, tags: ['indonesia'],
+    dossier: 'NGO investigations in 2026 linked 77% of the mining that feeds the Morowali complex to primary forest, with over 12,000 ha lost. The park runs on captive coal power and has a record of labor-safety incidents.',
+    sources: [SRC.mightyearth, SRC.pulitzer_nickel] }),
+  s({ id: 'nickel_pomalaa', mineral: 'nickel', name: 'Pomalaa, Southeast Sulawesi: new HPAL park', country: 'IDN', latLng: [-4.2, 121.6], method: 'hpal', cost: 70, grade: 85, E: 32,
+    em: { ENV: 1, LAB: 0.6, GOV: 0.7, CHK: 0.45, CON: 0.1, SAN: 0.2 }, tags: ['indonesia'],
+    dossier: 'A newer park with controls that have not been proven. Climate Rights International’s October 2026 report documented severe impacts on women in Southeast and Central Sulawesi.',
+    sources: [SRC.cri_nickel, SRC.earthworks] }),
+  s({ id: 'nickel_sudbury', mineral: 'nickel', name: 'Sudbury Basin, Canada', country: 'CAN', latLng: [46.49, -81.0], method: 'underground', cost: 135, grade: 70, E: 90,
+    em: { ENV: 0.5, GOV: 0.3, CHK: 0.2, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'A century-old underground district under strong regulation. Indigenous consultation sets the pace of expansions.' }),
+  s({ id: 'nickel_wa', mineral: 'nickel', name: 'Kambalda, Western Australia', country: 'AUS', latLng: [-31.2, 121.7], method: 'underground', cost: 125, grade: 65, E: 86,
+    em: { ENV: 0.5, CHK: 0.5, GOV: 0.2, LAB: 0.05, CON: 0.02, SAN: 0.05 },
+    dossier: 'High-standard operations. Several mines have gone into care and maintenance under price pressure from Indonesian supply.' }),
+  s({ id: 'nickel_norilsk', mineral: 'nickel', name: 'Norilsk, Russia', country: 'RUS', latLng: [69.35, 88.2], method: 'underground', cost: 55, grade: 95, E: 8,
+    em: { SAN: 1, ENV: 1, GOV: 0.85, CHK: 0.8, LAB: 0.7, CON: 0.75 }, tags: ['russia'],
+    dossier: 'World-class grade, but sanctions exposure cuts off banking and insurance access, and the site has a long record of Arctic pollution.' + VERIFY_NOTE, verify: true }),
+
+  // ───────── 8.3 Lithium ─────────
+  s({ id: 'lithium_atacama', mineral: 'lithium', name: 'Salar de Atacama, Chile: brine', country: 'CHL', latLng: [-23.5, -68.25], method: 'brine', cost: 75, grade: 90, E: 50,
+    em: { ENV: 1, GOV: 0.5, LAB: 0.3, CHK: 0.4, CON: 0.1, SAN: 0.05 },
+    dossier: 'Holds roughly a quarter of known lithium reserves. A 2026 report put lithium and copper mining at nearly 65% of regional water use. The Codelco–SQM “Salar Futuro” project is in environmental review with mandatory Lickanantay consultation.',
+    sources: [SRC.climatehome, SRC.devpolicy, SRC.riotimes] }),
+  s({ id: 'lithium_jujuy', mineral: 'lithium', name: 'Jujuy / Salta, Argentina: brine', country: 'ARG', latLng: [-23.47, -66.7], method: 'brine', cost: 70, grade: 80, E: 42,
+    em: { ENV: 0.9, GOV: 0.8, LAB: 0.3, CON: 0.25, CHK: 0.4, SAN: 0.05 },
+    dossier: 'Water rights and Indigenous protest overlap with provincial regulatory volatility. Benefit-sharing remains contested.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'lithium_greenbushes', mineral: 'lithium', name: 'Greenbushes, Western Australia: spodumene', country: 'AUS', latLng: [-33.86, 116.06], method: 'open_pit', cost: 110, grade: 95, E: 85,
+    em: { CHK: 0.9, ENV: 0.4, GOV: 0.1, SAN: 0.2, LAB: 0.05, CON: 0.02 },
+    dossier: 'The world’s highest-grade hard-rock lithium. Most concentrate is still processed in China, which links this site to refinery chokepoint risk.' }),
+  s({ id: 'lithium_thacker', mineral: 'lithium', name: 'Thacker Pass, Nevada, USA', country: 'USA', latLng: [41.7, -118.05], method: 'open_pit', cost: 140, grade: 75, E: 72,
+    em: { GOV: 0.7, ENV: 0.7, CHK: 0.3, LAB: 0.05, CON: 0.15, SAN: 0.02 },
+    dossier: 'A domestic clay-lithium project slowed by litigation over Indigenous sacred sites and long permitting timelines.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'lithium_goulamina', mineral: 'lithium', name: 'Goulamina, Mali', country: 'MLI', latLng: [11.07, -7.32], method: 'open_pit', cost: 60, grade: 70, E: 18,
+    em: { CON: 1, GOV: 1, SAN: 0.6, CHK: 0.8, LAB: 0.55, ENV: 0.4 }, tags: ['sahel'],
+    dossier: 'Exposed to the junta’s resource nationalism and to the Sahel security situation, including JNIM insurgency.' + VERIFY_NOTE, verify: true }),
+
+  // ───────── 8.4 Rare Earths ─────────
+  s({ id: 'ree_kachin', mineral: 'rare_earths', name: 'Chipwi / Pangwa, Kachin State, Myanmar', country: 'MMR', latLng: [25.87, 98.13], method: 'isl', cost: 40, grade: 95, E: 5,
+    em: { CON: 1, ENV: 1, LAB: 0.85, GOV: 1, CHK: 0.95, SAN: 0.6 }, tags: ['kachin'], volatile: true, liveQuery: 'Kachin rare earth',
+    dossier: 'The KIA seized Chipwi and Pangwa from a junta-aligned militia in late 2024. Kachin hosts nearly 80% of the 600-plus rare-earth mines identified by satellite across northern Myanmar, and its output flows to China for separation. China closed the border in June 2026.',
+    sources: [SRC.irrawaddy, SRC.stimson, SRC.ces_myanmar] }),
+  s({ id: 'ree_bayan_obo', mineral: 'rare_earths', name: 'Bayan Obo, Inner Mongolia, China', country: 'CHN', latLng: [41.78, 109.97], method: 'open_pit', cost: 65, grade: 90, E: 30,
+    em: { SAN: 1, CHK: 1, ENV: 0.85, GOV: 0.6, LAB: 0.35, CON: 0.05 }, hidden: { LAB: 10 }, tags: ['china'], volatile: true, liveQuery: 'China rare earth export controls suspension',
+    dossier: 'The largest rare-earth deposit on Earth, under state control and carrying a heavy environmental legacy. Export licensing for seven rare earths remains in force even after China suspended its broader controls.',
+    sources: [SRC.skillings_paused, SRC.sp_ree_ban] }),
+  s({ id: 'ree_mountain_pass', mineral: 'rare_earths', name: 'Mountain Pass, California, USA', country: 'USA', latLng: [35.48, -115.53], method: 'open_pit', cost: 130, grade: 70, E: 85,
+    em: { CHK: 0.7, ENV: 0.5, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.1 },
+    dossier: 'America’s rare-earth mine. Light rare earths only (Nd/Pr), with few heavies and high cost.' }),
+  s({ id: 'ree_mount_weld', mineral: 'rare_earths', name: 'Mount Weld, Western Australia', country: 'AUS', latLng: [-28.86, 122.55], method: 'open_pit', cost: 125, grade: 75, E: 86,
+    em: { CHK: 0.8, ENV: 0.45, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.05 },
+    dossier: 'A very rich carbonatite deposit. The bottleneck is processing capacity, not ore.' }),
+  s({ id: 'ree_lofdal', mineral: 'rare_earths', name: 'Lofdal, Namibia: heavy-rich project', country: 'NAM', latLng: [-20.38, 14.32], method: 'open_pit', cost: 115, grade: 60, E: 70,
+    em: { GOV: 0.65, CHK: 0.55, ENV: 0.45, LAB: 0.2, CON: 0.1, SAN: 0.05 },
+    dossier: 'A rare deposit rich in heavy rare earths outside China. It is still early-stage and carries execution risk.' + VERIFY_NOTE, verify: true }),
+
+  // ───────── 8.5 Graphite ─────────
+  s({ id: 'graphite_heilongjiang', mineral: 'graphite', name: 'Jixi, Heilongjiang, China', country: 'CHN', latLng: [45.3, 130.97], method: 'open_pit', cost: 55, grade: 90, E: 35,
+    em: { SAN: 1, CHK: 0.95, ENV: 0.6, GOV: 0.5, LAB: 0.35, CON: 0.02 }, hidden: { LAB: 22 }, tags: ['china', 'uflpa_sub'], volatile: true, liveQuery: 'China graphite export controls',
+    dossier: 'The scale leader in natural flake graphite. Exports are licensed, and some anode chains have subtier exposure to inputs from the Uyghur region.',
+    sources: [SRC.skillings_tracker, SRC.sp_factbox] }),
+  s({ id: 'graphite_balama', mineral: 'graphite', name: 'Balama, Cabo Delgado, Mozambique', country: 'MOZ', latLng: [-13.34, 38.7], method: 'open_pit', cost: 75, grade: 85, E: 30,
+    em: { CON: 1, GOV: 0.7, LAB: 0.4, CHK: 0.6, ENV: 0.45, SAN: 0.1 },
+    dossier: 'A large flake deposit in a province affected by the ISIS-Mozambique insurgency and by community displacement.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'graphite_quebec', mineral: 'graphite', name: 'Lac-des-Îles region, Quebec, Canada', country: 'CAN', latLng: [46.6, -75.0], method: 'open_pit', cost: 130, grade: 75, E: 88,
+    em: { CHK: 0.5, ENV: 0.5, GOV: 0.25, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Hydro-powered flake graphite. Scale-up timelines are the main risk.' }),
+  s({ id: 'graphite_synthetic', mineral: 'graphite', name: 'Synthetic graphite, USA/EU: renewable power', country: 'USA', latLng: [40.4, -82.9], method: 'recycled', cost: 150, grade: 95, E: 90,
+    em: { ENV: 0.6, CHK: 0.35, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.05 }, tags: ['recycled'],
+    dossier: 'Graphitized petroleum coke made with renewable electricity. Very pure and very energy-hungry.' }),
+
+  // ───────── Manganese (authored; verify) ─────────
+  s({ id: 'mn_kalahari', mineral: 'manganese', name: 'Kalahari Manganese Field, South Africa', country: 'ZAF', latLng: [-27.2, 22.9], method: 'open_pit', cost: 75, grade: 85, E: 55,
+    em: { GOV: 0.65, LAB: 0.5, ENV: 0.5, CHK: 0.5, CON: 0.2, SAN: 0.1 }, verify: true,
+    dossier: 'The world’s largest land-based manganese resource. Rail and port bottlenecks and grid instability are the recurring risks.' + VERIFY_NOTE }),
+  s({ id: 'mn_moanda', mineral: 'manganese', name: 'Moanda, Gabon', country: 'GAB', latLng: [-1.57, 13.2], method: 'open_pit', cost: 70, grade: 80, E: 48,
+    em: { GOV: 0.85, ENV: 0.6, CHK: 0.45, LAB: 0.3, CON: 0.3, SAN: 0.1 }, verify: true,
+    dossier: 'High-grade ore in a country whose political transition since 2023 raises governance uncertainty.' + VERIFY_NOTE }),
+  s({ id: 'mn_guangxi', mineral: 'manganese', name: 'Guangxi, China: electrolytic manganese', country: 'CHN', latLng: [23.6, 108.3], method: 'open_pit', cost: 60, grade: 70, E: 30,
+    em: { ENV: 1, SAN: 0.8, CHK: 0.9, GOV: 0.5, LAB: 0.4, CON: 0.02 }, tags: ['china'], verify: true,
+    dossier: 'Dominates high-purity manganese processing, with recurring environmental enforcement campaigns over residue ponds.' + VERIFY_NOTE }),
+  s({ id: 'mn_groote', mineral: 'manganese', name: 'Groote Eylandt, Northern Territory, Australia', country: 'AUS', latLng: [-14.0, 136.5], method: 'open_pit', cost: 115, grade: 75, E: 82,
+    em: { ENV: 0.5, GOV: 0.4, CHK: 0.5, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'Operates under land-use agreements with Traditional Owners. Cyclone season disrupts shipments.' + VERIFY_NOTE }),
+
+  // ───────── 8.8 Copper ─────────
+  s({ id: 'copper_atacama', mineral: 'copper', name: 'Atacama, Chile', country: 'CHL', latLng: [-22.3, -68.9], method: 'open_pit', cost: 90, grade: 80, E: 65,
+    em: { ENV: 1, GOV: 0.35, CHK: 0.35, LAB: 0.1, CON: 0.05, SAN: 0.02 },
+    dossier: 'The world’s copper heartland. Water stress drives conflict with communities and the shift to desalination.', sources: [SRC.riotimes] }),
+  s({ id: 'copper_las_bambas', mineral: 'copper', name: 'Southern Peru: Las Bambas corridor', country: 'PER', latLng: [-14.08, -72.3], method: 'open_pit', cost: 80, grade: 80, E: 45,
+    em: { GOV: 1, CON: 0.5, ENV: 0.6, CHK: 0.6, LAB: 0.2, SAN: 0.02 }, verify: true,
+    dossier: 'Community road blockades along the mining corridor have repeatedly halted concentrate shipments.' + VERIFY_NOTE }),
+  s({ id: 'copper_zambia', mineral: 'copper', name: 'Zambian Copperbelt', country: 'ZMB', latLng: [-12.8, 28.2], method: 'underground', cost: 75, grade: 80, E: 50,
+    em: { ENV: 0.9, GOV: 0.75, LAB: 0.35, CHK: 0.5, CON: 0.1, SAN: 0.05 }, verify: true,
+    dossier: 'Pollution incidents, including acid spills into rivers, overlap with debt-driven fiscal politics.' + VERIFY_NOTE }),
+  s({ id: 'copper_arizona', mineral: 'copper', name: 'Arizona, USA', country: 'USA', latLng: [33.3, -111.0], method: 'open_pit', cost: 135, grade: 70, E: 82,
+    em: { GOV: 0.6, ENV: 0.6, CHK: 0.2, LAB: 0.05, CON: 0.05, SAN: 0.02 },
+    dossier: 'High-standard regulation, but sacred-site disputes such as Oak Flat test the social license.' }),
+
+  // ───────── 8.6 3TG ─────────
+  s({ id: 'ta_rubaya', mineral: 'tantalum', name: 'Rubaya, North Kivu, DRC: coltan', country: 'COD', latLng: [-1.55, 28.88], method: 'artisanal', cost: 40, grade: 85, E: 3,
+    em: { CON: 1, LAB: 1, GOV: 1, SAN: 0.85, ENV: 0.8, CHK: 0.8 }, tags: ['north_kivu', 'drc'], volatile: true, liveQuery: 'M23 Rubaya coltan',
+    dossier: 'Under the control of M23, which is backed by Rwanda. Coltan revenue finances the conflict in eastern Congo.', sources: [SRC.mt_cobalt] }),
+  s({ id: 'ta_rwanda', mineral: 'tantalum', name: 'Rwanda: traceability-scheme coltan', country: 'RWA', latLng: [-1.95, 30.06], method: 'artisanal', cost: 85, grade: 70, E: 25,
+    em: { CON: 0.8, GOV: 1, LAB: 0.6, SAN: 0.6, CHK: 0.5, ENV: 0.4 }, hidden: { CON: 22 },
+    dossier: 'Bagged-and-tagged exports. Investigators allege that DRC-origin minerals are smuggled in and laundered through the scheme.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'ta_wa', mineral: 'tantalum', name: 'Greenbushes / Wodgina, Western Australia', country: 'AUS', latLng: [-21.2, 118.7], method: 'open_pit', cost: 130, grade: 75, E: 88,
+    em: { CHK: 0.6, ENV: 0.45, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Conflict-free hard-rock tantalum in a stable jurisdiction. The main cost is the cost itself.' }),
+  s({ id: 'tin_bisie', mineral: 'tin', name: 'Bisie, North Kivu, DRC', country: 'COD', latLng: [-1.3, 27.7], method: 'underground', cost: 70, grade: 80, E: 35,
+    em: { CON: 1, GOV: 0.7, CHK: 0.7, SAN: 0.4, LAB: 0.35, ENV: 0.3 }, tags: ['north_kivu', 'drc'], volatile: true, liveQuery: 'Bisie tin M23',
+    dossier: 'An industrial, high-grade tin mine close to M23 front lines. Operations have been suspended during offensives.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'tin_bangka', mineral: 'tin', name: 'Bangka-Belitung, Indonesia', country: 'IDN', latLng: [-2.1, 106.1], method: 'artisanal', cost: 60, grade: 75, E: 35,
+    em: { ENV: 1, GOV: 0.9, LAB: 0.5, CHK: 0.4, CON: 0.1, SAN: 0.1 }, tags: ['indonesia'],
+    dossier: 'Illegal offshore dredging destroys reefs, and high-profile corruption cases surround state tin concessions.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'tin_recycled_eu', mineral: 'tin', name: 'Recycled tin, EU secondary smelter', country: 'BEL', latLng: [51.2, 4.4], method: 'recycled', cost: 125, grade: 60, E: 86,
+    em: { CHK: 0.45, ENV: 0.45, GOV: 0.1, LAB: 0.1, CON: 0.05, SAN: 0.05 }, tags: ['recycled'], verify: true,
+    dossier: 'Tin recovered from solder dross and electronic scrap at an RMI-conformant smelter. Small volumes at a premium.' + VERIFY_NOTE }),
+  s({ id: 'gold_sahel', mineral: 'gold', name: 'Sahel artisanal gold: Mali / Burkina Faso', country: 'BFA', latLng: [12.4, -1.5], method: 'artisanal', cost: 45, grade: 75, E: 4,
+    em: { CON: 1, LAB: 1, GOV: 1, ENV: 0.85, SAN: 0.7, CHK: 0.75 }, tags: ['sahel'],
+    dossier: 'JNIM and other al-Qaeda-linked groups tax artisanal gold sites. Child labor and mercury use are widespread.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'gold_ghana', mineral: 'gold', name: 'Ghana: artisanal (galamsey)', country: 'GHA', latLng: [5.3, -2.0], method: 'artisanal', cost: 55, grade: 70, E: 20,
+    em: { ENV: 1, GOV: 0.9, LAB: 0.85, CON: 0.35, CHK: 0.4, SAN: 0.2 },
+    dossier: 'Illegal small-scale mining has turned major rivers brown with sediment and mercury.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'gold_nevada', mineral: 'gold', name: 'Nevada, USA: industrial', country: 'USA', latLng: [40.8, -116.2], method: 'open_pit', cost: 130, grade: 80, E: 85,
+    em: { ENV: 0.65, GOV: 0.3, CHK: 0.2, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Large-scale heap-leach and underground gold under federal and state permitting.' }),
+  s({ id: 'gold_recycled_ch', mineral: 'gold', name: 'Recycled / urban-mined gold, Switzerland (LBMA-audited)', country: 'CHE', latLng: [46.0, 8.95], method: 'recycled', cost: 140, grade: 65, E: 94,
+    em: { CHK: 0.3, GOV: 0.25, ENV: 0.2, LAB: 0.05, CON: 0.02, SAN: 0.05 }, tags: ['recycled'],
+    dossier: 'Gold recovered from scrap and electronics at audited refineries, with the cleanest provenance available.' }),
+
+  // ───────── Tungsten (authored; verify) ─────────
+  s({ id: 'w_jiangxi', mineral: 'tungsten', name: 'Jiangxi, China', country: 'CHN', latLng: [25.8, 114.9], method: 'underground', cost: 60, grade: 90, E: 35,
+    em: { SAN: 1, CHK: 0.95, ENV: 0.7, GOV: 0.5, LAB: 0.35, CON: 0.02 }, tags: ['china'], verify: true,
+    dossier: 'China dominates tungsten mining and processing and has added tungsten to its export-licensing regimes.' + VERIFY_NOTE, sources: [SRC.skillings_tracker] }),
+  s({ id: 'w_rwanda', mineral: 'tungsten', name: 'Rwanda: wolframite', country: 'RWA', latLng: [-1.6, 29.9], method: 'artisanal', cost: 80, grade: 65, E: 38,
+    em: { CON: 0.7, GOV: 0.9, LAB: 0.6, SAN: 0.45, CHK: 0.45, ENV: 0.35 }, hidden: { CON: 15 }, verify: true,
+    dossier: 'Artisanal wolframite under a regional traceability scheme, with persistent cross-border laundering concerns.' + VERIFY_NOTE }),
+  s({ id: 'w_panasqueira', mineral: 'tungsten', name: 'Panasqueira, Portugal', country: 'PRT', latLng: [40.15, -7.75], method: 'underground', cost: 125, grade: 70, E: 82,
+    em: { ENV: 0.55, CHK: 0.45, GOV: 0.2, LAB: 0.1, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'A long-running EU tungsten mine with historic tailings legacy management.' + VERIFY_NOTE }),
+  s({ id: 'w_mittersill', mineral: 'tungsten', name: 'Mittersill, Austria', country: 'AUT', latLng: [47.2, 12.4], method: 'underground', cost: 135, grade: 70, E: 86,
+    em: { ENV: 0.5, CHK: 0.4, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'An alpine underground scheelite mine feeding EU processing. Clean, small and expensive.' + VERIFY_NOTE }),
+
+  // ───────── Gallium (authored; verify) ─────────
+  s({ id: 'ga_china', mineral: 'gallium', name: 'Shanxi, China: alumina-refinery by-product', country: 'CHN', latLng: [37.5, 112.5], method: 'open_pit', cost: 50, grade: 95, E: 28,
+    em: { SAN: 1, CHK: 1, ENV: 0.6, GOV: 0.55, LAB: 0.35, CON: 0.02 }, tags: ['china'], volatile: true, liveQuery: 'China gallium export controls',
+    dossier: 'China produces the overwhelming majority of primary gallium. Gallium export licenses stay in force while broader controls are suspended until January 10, 2027.', sources: [SRC.skillings_paused] }),
+  s({ id: 'ga_japan', mineral: 'gallium', name: 'Japan: recycled / recovered gallium', country: 'JPN', latLng: [35.4, 139.6], method: 'recycled', cost: 140, grade: 60, E: 88,
+    em: { CHK: 0.6, ENV: 0.3, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.05 }, tags: ['recycled'], verify: true,
+    dossier: 'Gallium reclaimed from semiconductor manufacturing scrap. Supply is limited but provenance is clean.' + VERIFY_NOTE }),
+  s({ id: 'ga_eu', mineral: 'gallium', name: 'EU alumina-refinery recovery (restart project)', country: 'DEU', latLng: [51.0, 10.5], method: 'open_pit', cost: 130, grade: 55, E: 84,
+    em: { CHK: 0.55, ENV: 0.45, GOV: 0.15, LAB: 0.05, CON: 0.02, SAN: 0.05 }, verify: true,
+    dossier: 'Restarted European recovery circuits at alumina refineries. Execution and scale risk are high.' + VERIFY_NOTE }),
+
+  // ───────── 8.7 Polysilicon / Aluminum ─────────
+  s({ id: 'poly_xinjiang', mineral: 'polysilicon', name: 'Xinjiang, China', country: 'CHN', latLng: [44.3, 86.0], method: 'open_pit', cost: 45, grade: 90, E: 2,
+    em: { LAB: 1, SAN: 1, GOV: 1, CON: 0.9, ENV: 0.95, CHK: 0.95 }, tags: ['china', 'uflpa'],
+    dossier: 'The UFLPA creates a rebuttable presumption that goods with Xinjiang inputs involve forced labor through state labor-transfer programs.', sources: [SRC.dhs_uflpa, SRC.kharon] }),
+  s({ id: 'poly_inner_mongolia', mineral: 'polysilicon', name: 'Inner Mongolia / Sichuan, China', country: 'CHN', latLng: [40.6, 109.8], method: 'open_pit', cost: 65, grade: 85, E: 40,
+    em: { SAN: 0.9, CHK: 0.9, ENV: 0.55, GOV: 0.5, LAB: 0.35, CON: 0.02 }, hidden: { LAB: 30 }, tags: ['china', 'uflpa_sub'],
+    dossier: 'Outside Xinjiang, but subtier inputs such as metallurgical silicon can still trace back to the region. Export controls also apply.', sources: [SRC.fredlaw] }),
+  s({ id: 'poly_germany', mineral: 'polysilicon', name: 'Burghausen, Germany / Norway', country: 'DEU', latLng: [48.17, 12.83], method: 'open_pit', cost: 135, grade: 85, E: 90,
+    em: { ENV: 0.55, CHK: 0.35, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Traceable European polysilicon. Energy cost is the binding constraint.' }),
+  s({ id: 'poly_usa', mineral: 'polysilicon', name: 'Michigan / Washington, USA', country: 'USA', latLng: [43.4, -84.0], method: 'open_pit', cost: 140, grade: 85, E: 92,
+    em: { ENV: 0.5, CHK: 0.3, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Domestic polysilicon with full traceability. Scale and cost are the limits.' }),
+  s({ id: 'al_xinjiang', mineral: 'aluminum', name: 'Xinjiang, China: coal-powered smelters', country: 'CHN', latLng: [44.0, 87.6], method: 'open_pit', cost: 45, grade: 90, E: 2,
+    em: { LAB: 1, SAN: 1, GOV: 1, CON: 0.9, ENV: 0.95, CHK: 0.95 }, tags: ['china', 'uflpa'],
+    dossier: 'The July 31, 2026 UFLPA Entity List expansion to 187 entities, its largest ever, covered aluminum producers.', sources: [SRC.dhs_uflpa, SRC.kharon] }),
+  s({ id: 'al_inner_mongolia', mineral: 'aluminum', name: 'Inner Mongolia / Sichuan, China', country: 'CHN', latLng: [40.8, 111.7], method: 'open_pit', cost: 65, grade: 85, E: 40,
+    em: { SAN: 0.9, CHK: 0.9, ENV: 0.6, GOV: 0.5, LAB: 0.3, CON: 0.02 }, hidden: { LAB: 28 }, tags: ['china', 'uflpa_sub'],
+    dossier: 'Located outside Xinjiang, but subtier exposure is possible through alumina and labor-transfer networks.', sources: [SRC.fredlaw] }),
+  s({ id: 'al_norway', mineral: 'aluminum', name: 'Norway: hydro-powered smelting', country: 'NOR', latLng: [60.4, 6.0], method: 'open_pit', cost: 135, grade: 85, E: 90,
+    em: { ENV: 0.5, CHK: 0.35, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Low-carbon aluminum smelted on hydropower.' }),
+  s({ id: 'al_quebec', mineral: 'aluminum', name: 'Saguenay, Quebec, Canada: hydro', country: 'CAN', latLng: [48.4, -71.1], method: 'open_pit', cost: 130, grade: 85, E: 88,
+    em: { ENV: 0.5, CHK: 0.4, GOV: 0.2, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'A hydro-powered smelting cluster with long Indigenous co-management history.' + VERIFY_NOTE }),
+
+  // ───────── Silver (authored; verify) ─────────
+  s({ id: 'ag_mexico', mineral: 'silver', name: 'Zacatecas, Mexico', country: 'MEX', latLng: [22.8, -102.6], method: 'underground', cost: 80, grade: 85, E: 45,
+    em: { CON: 0.8, GOV: 0.75, ENV: 0.55, LAB: 0.3, CHK: 0.35, SAN: 0.05 }, verify: true,
+    dossier: 'The world’s silver heartland, where cartel extortion and security incidents affect mine logistics.' + VERIFY_NOTE }),
+  s({ id: 'ag_peru', mineral: 'silver', name: 'Central Andes, Peru', country: 'PER', latLng: [-11.0, -76.2], method: 'underground', cost: 85, grade: 80, E: 50,
+    em: { GOV: 0.9, ENV: 0.7, CON: 0.35, LAB: 0.35, CHK: 0.45, SAN: 0.02 }, verify: true,
+    dossier: 'Polymetallic mines facing social conflict over water and informal mining encroachment.' + VERIFY_NOTE }),
+  s({ id: 'ag_poland', mineral: 'silver', name: 'Lower Silesia, Poland: copper by-product', country: 'POL', latLng: [51.5, 16.1], method: 'underground', cost: 115, grade: 75, E: 80,
+    em: { ENV: 0.6, CHK: 0.35, GOV: 0.25, LAB: 0.05, CON: 0.02, SAN: 0.05 }, verify: true,
+    dossier: 'One of Europe’s largest silver producers, recovered from deep copper ore.' + VERIFY_NOTE }),
+  s({ id: 'ag_recycled', mineral: 'silver', name: 'Recycled silver, EU refinery', country: 'BEL', latLng: [51.0, 4.0], method: 'recycled', cost: 130, grade: 60, E: 90,
+    em: { CHK: 0.4, ENV: 0.3, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.05 }, tags: ['recycled'], verify: true,
+    dossier: 'Silver recovered from photovoltaic and electronic scrap.' + VERIFY_NOTE }),
+
+  // ───────── Steel (authored; verify) ─────────
+  s({ id: 'steel_china', mineral: 'steel', name: 'Hebei, China: blast furnace', country: 'CHN', latLng: [38.0, 114.5], method: 'open_pit', cost: 55, grade: 90, E: 38,
+    em: { ENV: 1, SAN: 0.75, CHK: 0.7, GOV: 0.5, LAB: 0.35, CON: 0.02 }, tags: ['china'], verify: true,
+    dossier: 'Cheap, coal-heavy steel exposed to trade-remedy tariffs and carbon border adjustments.' + VERIFY_NOTE }),
+  s({ id: 'steel_india', mineral: 'steel', name: 'Odisha, India', country: 'IND', latLng: [21.0, 85.0], method: 'open_pit', cost: 70, grade: 80, E: 45,
+    em: { ENV: 0.95, LAB: 0.55, GOV: 0.6, CHK: 0.45, CON: 0.2, SAN: 0.05 }, verify: true,
+    dossier: 'Fast-growing capacity with coal-based production and uneven labor enforcement upstream in iron-ore mining.' + VERIFY_NOTE }),
+  s({ id: 'steel_korea', mineral: 'steel', name: 'Pohang, South Korea', country: 'KOR', latLng: [36.0, 129.4], method: 'open_pit', cost: 95, grade: 85, E: 70,
+    em: { ENV: 0.8, CHK: 0.45, GOV: 0.2, LAB: 0.1, CON: 0.05, SAN: 0.05 }, verify: true,
+    dossier: 'High-quality integrated steel with a decarbonization roadmap still in progress.' + VERIFY_NOTE }),
+  s({ id: 'steel_sweden', mineral: 'steel', name: 'Luleå, Sweden: hydrogen DRI (green steel)', country: 'SWE', latLng: [65.58, 22.15], method: 'open_pit', cost: 140, grade: 80, E: 90,
+    em: { CHK: 0.45, ENV: 0.35, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'Fossil-free steel made with hydrogen direct reduction. Premium cost and limited early volumes.' + VERIFY_NOTE }),
+
+  // ───────── 8.9 Helium ─────────
+  s({ id: 'he_qatar', mineral: 'helium', name: 'Ras Laffan, Qatar', country: 'QAT', latLng: [25.9, 51.5], method: 'open_pit', cost: 70, grade: 90, E: 60,
+    em: { CHK: 1, GOV: 0.5, LAB: 0.45, SAN: 0.25, CON: 0.25, ENV: 0.2 }, volatile: true, liveQuery: 'Strait of Hormuz shipping',
+    dossier: 'Helium extracted from LNG trains. Everything exits through the Strait of Hormuz.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'he_amur', mineral: 'helium', name: 'Amur, Russia', country: 'RUS', latLng: [51.9, 128.1], method: 'open_pit', cost: 50, grade: 85, E: 8,
+    em: { SAN: 1, GOV: 0.9, CHK: 0.85, CON: 0.75, LAB: 0.6, ENV: 0.6 }, tags: ['russia'],
+    dossier: 'A giant helium plant whose output is constrained by sanctions on payments, shipping and equipment.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'he_kansas', mineral: 'helium', name: 'Hugoton field, Kansas / Wyoming, USA', country: 'USA', latLng: [37.5, -101.0], method: 'open_pit', cost: 120, grade: 60, E: 85,
+    em: { CHK: 0.6, ENV: 0.45, GOV: 0.15, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'The historic US helium base. Fields are in long-term decline.' }),
+  s({ id: 'he_tanzania', mineral: 'helium', name: 'Rukwa, Tanzania: exploration', country: 'TZA', latLng: [-8.0, 32.0], method: 'open_pit', cost: 95, grade: 50, E: 65,
+    em: { GOV: 0.75, CHK: 0.6, ENV: 0.35, LAB: 0.25, CON: 0.15, SAN: 0.05 },
+    dossier: 'A promising primary-helium discovery that is still early-stage, with timing risk.' + VERIFY_NOTE, verify: true }),
+
+  // ───────── Barium / Molybdenum (Star Cage; authored; verify) ─────────
+  s({ id: 'ba_guizhou', mineral: 'barium', name: 'Guizhou, China: barite', country: 'CHN', latLng: [26.6, 106.7], method: 'open_pit', cost: 50, grade: 90, E: 35,
+    em: { SAN: 0.9, CHK: 0.9, ENV: 0.7, GOV: 0.5, LAB: 0.4, CON: 0.02 }, tags: ['china'], verify: true,
+    dossier: 'The leading barite supplier, with concentration and export-policy risk.' + VERIFY_NOTE }),
+  s({ id: 'ba_morocco', mineral: 'barium', name: 'Morocco: barite', country: 'MAR', latLng: [31.6, -8.0], method: 'open_pit', cost: 75, grade: 80, E: 62,
+    em: { GOV: 0.6, ENV: 0.5, LAB: 0.45, CHK: 0.45, CON: 0.1, SAN: 0.05 }, verify: true,
+    dossier: 'An established exporter. Small-scale mining segments have mixed labor conditions.' + VERIFY_NOTE }),
+  s({ id: 'ba_nevada', mineral: 'barium', name: 'Nevada, USA: barite', country: 'USA', latLng: [40.5, -116.8], method: 'open_pit', cost: 125, grade: 70, E: 85,
+    em: { ENV: 0.55, CHK: 0.4, GOV: 0.15, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'Domestic barite, small in scale but cleanly traceable.' + VERIFY_NOTE }),
+  s({ id: 'mo_henan', mineral: 'molybdenum', name: 'Luanchuan, Henan, China', country: 'CHN', latLng: [33.8, 111.6], method: 'open_pit', cost: 55, grade: 90, E: 38,
+    em: { SAN: 0.95, CHK: 0.85, ENV: 0.7, GOV: 0.5, LAB: 0.3, CON: 0.02 }, tags: ['china'], verify: true,
+    dossier: 'A massive moly-tungsten district under Chinese export licensing.' + VERIFY_NOTE }),
+  s({ id: 'mo_chile', mineral: 'molybdenum', name: 'El Teniente region, Chile: copper by-product', country: 'CHL', latLng: [-34.1, -70.4], method: 'underground', cost: 90, grade: 80, E: 66,
+    em: { ENV: 0.9, GOV: 0.35, CHK: 0.35, LAB: 0.1, CON: 0.05, SAN: 0.02 }, verify: true,
+    dossier: 'Molybdenum recovered from copper concentrate. Water and tailings are the key issues.' + VERIFY_NOTE }),
+  s({ id: 'mo_colorado', mineral: 'molybdenum', name: 'Climax, Colorado, USA', country: 'USA', latLng: [39.37, -106.18], method: 'underground', cost: 130, grade: 70, E: 84,
+    em: { ENV: 0.6, CHK: 0.35, GOV: 0.15, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'A primary moly mine with modern tailings management.' + VERIFY_NOTE }),
+
+  // ───────── 8.10 Gems & platinum (Crown of Dawn) ─────────
+  s({ id: 'dia_yakutia', mineral: 'diamonds', name: 'Yakutia, Russia: diamonds', country: 'RUS', latLng: [62.53, 113.96], method: 'open_pit', cost: 50, grade: 90, E: 5,
+    em: { SAN: 1, GOV: 1, CON: 0.9, CHK: 0.9, ENV: 0.75, LAB: 0.75 }, tags: ['russia'],
+    dossier: 'G7 and EU sanctions target Russian diamonds, including stones cut in third countries.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'dia_botswana', mineral: 'diamonds', name: 'Jwaneng, Botswana', country: 'BWA', latLng: [-24.6, 24.7], method: 'open_pit', cost: 100, grade: 90, E: 80,
+    em: { CHK: 0.55, GOV: 0.4, ENV: 0.4, LAB: 0.1, CON: 0.05, SAN: 0.02 },
+    dossier: 'A model of resource-led development, now strained by the slump in the natural-diamond market.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'dia_lab', mineral: 'diamonds', name: 'Lab-grown diamonds: renewable-powered (Washington, USA)', country: 'USA', latLng: [47.4, -120.5], method: 'lab', cost: 70, grade: 95, E: 88,
+    em: { ENV: 0.6, CHK: 0.3, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 },
+    dossier: 'Chemically identical stones grown on clean power. The risk is brand perception, not ethics.' }),
+  s({ id: 'sap_madagascar', mineral: 'sapphire', name: 'Ilakaka, Madagascar: artisanal sapphire', country: 'MDG', latLng: [-22.7, 45.2], method: 'artisanal', cost: 45, grade: 80, E: 25,
+    em: { LAB: 1, CON: 0.6, GOV: 0.85, ENV: 0.7, CHK: 0.4, SAN: 0.1 },
+    dossier: 'Rush-site mining with child labor and violence around new finds.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'sap_srilanka', mineral: 'sapphire', name: 'Ratnapura, Sri Lanka: licensed', country: 'LKA', latLng: [6.68, 80.4], method: 'artisanal', cost: 100, grade: 75, E: 70,
+    em: { GOV: 0.6, CHK: 0.55, LAB: 0.35, ENV: 0.35, CON: 0.05, SAN: 0.02 },
+    dossier: 'A licensed small-scale gem-mining tradition with traceability gaps in the trading chain.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'sap_montana', mineral: 'sapphire', name: 'Montana, USA: sapphire', country: 'USA', latLng: [46.4, -112.7], method: 'open_pit', cost: 130, grade: 60, E: 86,
+    em: { ENV: 0.45, CHK: 0.45, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'Small-volume, mine-to-market traceable sapphires.' + VERIFY_NOTE }),
+  s({ id: 'pt_bushveld', mineral: 'platinum', name: 'Bushveld, South Africa: platinum', country: 'ZAF', latLng: [-25.67, 27.24], method: 'underground', cost: 85, grade: 90, E: 55,
+    em: { LAB: 0.55, GOV: 0.6, ENV: 0.55, CHK: 0.55, CON: 0.25, SAN: 0.05 },
+    dossier: 'Holds most of the world’s platinum. Mine-safety incidents and power outages are recurring risks.' + VERIFY_NOTE, verify: true }),
+  s({ id: 'pt_norilsk', mineral: 'platinum', name: 'Norilsk, Russia: PGMs', country: 'RUS', latLng: [69.4, 88.1], method: 'underground', cost: 55, grade: 90, E: 8,
+    em: { SAN: 1, ENV: 1, GOV: 0.85, CHK: 0.8, LAB: 0.7, CON: 0.75 }, tags: ['russia'], verify: true,
+    dossier: 'A major PGM producer with sanctions-related banking and logistics exposure.' + VERIFY_NOTE }),
+  s({ id: 'pt_stillwater', mineral: 'platinum', name: 'Stillwater, Montana, USA', country: 'USA', latLng: [45.4, -109.9], method: 'underground', cost: 135, grade: 70, E: 84,
+    em: { ENV: 0.5, CHK: 0.4, GOV: 0.2, LAB: 0.05, CON: 0.02, SAN: 0.02 }, verify: true,
+    dossier: 'The only US PGM mine. Clean, but high-cost and under price pressure.' + VERIFY_NOTE }),
+  s({ id: 'pt_recycled', mineral: 'platinum', name: 'Recycled platinum: EU autocatalyst refining', country: 'BEL', latLng: [51.1, 4.3], method: 'recycled', cost: 125, grade: 60, E: 90,
+    em: { CHK: 0.45, ENV: 0.3, GOV: 0.1, LAB: 0.05, CON: 0.02, SAN: 0.05 }, tags: ['recycled'], verify: true,
+    dossier: 'PGMs recovered from spent catalytic converters.' + VERIFY_NOTE }),
+];
+
+export const SITE_BY_ID: Record<string, Site> = Object.fromEntries(SITES.map((x) => [x.id, x]));
+export const sitesFor = (m: Mineral) => SITES.filter((x) => x.mineral === m);
