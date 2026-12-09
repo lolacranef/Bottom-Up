@@ -57,9 +57,9 @@ export function Threshold() {
             <button className={`tab ${settings.rounds === 5 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 5 })}>5 · Full</button>
           </span>
         </label>
-        <label className="italiana" style={{ fontSize: 10, cursor: 'pointer' }}>
+        {!process.env.NEXT_PUBLIC_STATIC && <label className="italiana" style={{ fontSize: 10, cursor: 'pointer' }}>
           <input type="checkbox" checked={settings.liveIntel} onChange={(e) => setSettings({ liveIntel: e.target.checked })} /> Live Intelligence
-        </label>
+        </label>}
       </div>
     </div>
   );

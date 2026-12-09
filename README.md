@@ -7,7 +7,11 @@ A cinematic strategy game about critical-mineral supply chains. You build a real
 
 The full design spec is in [`docs/PROVENANCE_Game_Design_Spec.md`](docs/PROVENANCE_Game_Design_Spec.md).
 
-## Run it
+## Play it
+
+**Live:** https://lolacranef.github.io/Bottom-Up/ (deployed by GitHub Pages on every push to `main`; the static build omits the optional Live Intelligence proxy).
+
+## Run it locally
 
 ```bash
 npm install
