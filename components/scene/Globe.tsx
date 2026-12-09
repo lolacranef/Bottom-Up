@@ -41,7 +41,7 @@ const frag = /* glsl */ `
     // glass sheen: a soft highlight from the upper left of the viewer
     vec3 H = normalize(normalize(vView + vec3(-0.35, 0.55, 0.0)) + vView);
     float nh = max(dot(vNormal, H), 0.0);
-    ocean += vec3(0.88, 0.90, 1.0) * (pow(nh, 90.0) * 0.32 + pow(nh, 10.0) * 0.05);
+    ocean += vec3(0.88, 0.90, 1.0) * (pow(nh, 40.0) * 0.10 + pow(nh, 10.0) * 0.04);
     // living moss topography
     float topo = fbm(vUv * vec2(140.0, 70.0));
     float vein = smoothstep(0.62, 0.66, fbm(vUv * vec2(60.0, 30.0) + uTime * 0.01));
