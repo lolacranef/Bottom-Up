@@ -205,14 +205,14 @@ const skyVert = `varying vec3 vDir; void main(){ vDir = normalize(position); gl_
 const skyFrag = `varying vec3 vDir;
 void main(){
   float y = vDir.y * 0.5 + 0.5;
-  vec3 top = vec3(0.004, 0.006, 0.036);   // deep midnight blue
-  vec3 mid = vec3(0.008, 0.005, 0.034);   // indigo
-  vec3 low = vec3(0.012, 0.004, 0.026);   // dark plum
+  vec3 top = vec3(0.0015, 0.0020, 0.0130);   // blue-black
+  vec3 mid = vec3(0.0035, 0.0018, 0.0120);   // purple-black
+  vec3 low = vec3(0.0050, 0.0015, 0.0095);   // plum-black
   vec3 c = mix(low, mid, smoothstep(0.0, 0.5, y));
   c = mix(c, top, smoothstep(0.5, 1.0, y));
   // faint violet nebula band
   float band = exp(-pow((vDir.y + 0.35 * vDir.x) * 3.0, 2.0));
-  c += vec3(0.007, 0.003, 0.014) * band;
+  c += vec3(0.0030, 0.0012, 0.0060) * band;
   gl_FragColor = vec4(c, 1.0);
 }`;
 function Sky() {
@@ -228,8 +228,8 @@ export default function Scene() {
   return (
     <div className="canvas-wrap" aria-hidden="true">
       <Canvas camera={{ position: [0, 1.5, 7.2], fov: 42, near: 0.1, far: 200 }} dpr={[1, 2]} gl={{ antialias: true, powerPreference: 'high-performance' }}>
-        <color attach="background" args={['#0B0A24']} />
-        <fog attach="fog" args={['#0B0A24', 14, 40]} />
+        <color attach="background" args={['#08071A']} />
+        <fog attach="fog" args={['#08071A', 14, 40]} />
         <Sky />
         <World />
       </Canvas>

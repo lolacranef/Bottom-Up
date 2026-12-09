@@ -1,5 +1,5 @@
 :root {
-  --obsidian: #0B0A24;
+  --obsidian: #08071A;
   --abyss: #0e1020;
   --veyra-teal: #3cf2d6;
   --aurora-white: #eaf8ff;
@@ -14,7 +14,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; background: radial-gradient(ellipse at 50% 30%, #161A4A 0%, #0E0B2C 55%, #120A26 100%) fixed, var(--obsidian); color: var(--aurora-white); overflow: hidden; }
+html, body { margin: 0; padding: 0; height: 100%; background: radial-gradient(ellipse at 50% 30%, #0D0E2A 0%, #09081C 55%, #0B0717 100%) fixed, var(--obsidian); color: var(--aurora-white); overflow: hidden; }
 body { font-family: var(--font-manrope), system-ui, sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 a { color: var(--veyra-teal); }
