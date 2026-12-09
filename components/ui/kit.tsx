@@ -1,4 +1,5 @@
 'use client';
+import { money } from '@/engine/crises';
 import { useEffect, useRef, useState } from 'react';
 import { AXIS_LABELS, riskBand } from '@/engine/risk';
 import { RISK_AXES, type RiskAxis, type RiskVector } from '@/engine/types';
@@ -134,8 +135,8 @@ export function BudgetBar({ cost, budget }: { cost: number; budget: number }) {
   return (
     <div style={{ width: 250 }} aria-label={`Round budget: ${Math.round(cost)} of ${budget}`}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }} className="muted">
-        <span className="italiana" style={{ fontSize: 12 }}>Round budget</span>
-        <span className="num" style={{ color: over ? 'var(--ember)' : 'var(--gilt)' }}>{Math.round(cost)} / {budget}</span>
+        <span className="italiana" style={{ fontSize: 12 }}>Spending this round</span>
+        <span className="num" style={{ color: over ? 'var(--ember)' : 'var(--gilt)' }}>{money(cost)} / {money(budget)}</span>
       </div>
       <div style={{ height: 6, borderRadius: 6, background: 'rgba(234,248,255,.08)', overflow: 'hidden', marginTop: 6 }}>
         <div style={{

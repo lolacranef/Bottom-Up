@@ -11,13 +11,14 @@ import {
 import { dailySeed, makeRng } from '@/engine/rng';
 import { TUNING, auditCost, chainComponents, chainCost, eChainOf, isChainComplete } from '@/engine/scoring';
 import { finalize, makeBots, type FinalResult } from '@/engine/sim';
+import { planCrises, type Crisis } from '@/engine/crises';
 import type { Chain, Difficulty, EnvoyId, EventHit, MarketAllocation, Mineral, PlayerState } from '@/engine/types';
 import { audio } from './audio';
 import { envoyLine } from './lines';
 
 export type Stage =
   | 'threshold' | 'envoy' | 'house' | 'draw' | 'manifest' | 'atlas' | 'extraction' | 'refinery' | 'forge' | 'passage'
-  | 'preview' | 'market' | 'reveal' | 'event' | 'adjust' | 'reckoning' | 'unveiling';
+  | 'preview' | 'voyage' | 'market' | 'reveal' | 'event' | 'adjust' | 'reckoning' | 'unveiling';
 
 export interface WireItem { title: string; url?: string; source?: string; topic: string }
 
@@ -42,6 +43,9 @@ interface Store {
   wire: WireItem[];
   cartoUsedRound: number;
   intelOpen: boolean;
+  crises: Crisis[];
+  crisisRound: number;
+  crisisIdx: number;
 
   go: (s: Stage) => void;
   set: (p: Partial<Store>) => void;
@@ -52,6 +56,10 @@ interface Store {
   human: () => PlayerState | undefined;
   draftCost: () => number;
   audit: () => void;
+  spend: (amount: number) => void;
+  ship: () => void;
+  startCrises: () => void;
+  showCrisis: (i: number) => void;
   cartographerReveal: (id: string) => void;
   openMarket: () => void;
   drawEvents: () => void;
@@ -59,7 +67,7 @@ interface Store {
   reset: () => void;
 }
 
-const defaultSettings: Settings = { difficulty: 'envoy', rounds: 5, liveIntel: false, reducedMotion: false, muted: false, daily: false };
+const defaultSettings: Settings = { difficulty: 'envoy', rounds: 3, liveIntel: false, reducedMotion: false, muted: false, daily: false };
 
 export const useGame = create<Store>((set, get) => ({
   stage: 'threshold',
@@ -72,6 +80,9 @@ export const useGame = create<Store>((set, get) => ({
   wire: [],
   cartoUsedRound: 0,
   intelOpen: false,
+  crises: [],
+  crisisRound: 0,
+  crisisIdx: 0,
 
   go: (stage) => { audio.whoosh(); set({ stage }); },
   set: (p) => set(p),
@@ -88,7 +99,7 @@ export const useGame = create<Store>((set, get) => ({
     const rng = makeRng(`${seed}:setup`);
     const human = newPlayer('human', house || 'Unnamed House', envoy, false, product);
     const game = createGame({ productId, rounds: settings.rounds, difficulty: settings.difficulty, seed }, [human, ...makeBots(product, rng)]);
-    set({ game, draft: emptyChain(), allocation: { ...product.demand }, atlasMineral: product.bom[0].mineral, settlement: undefined, lastEvents: undefined, results: undefined, cartoUsedRound: 0 });
+    set({ game, draft: emptyChain(), allocation: { ...product.demand }, atlasMineral: product.bom[0].mineral, settlement: undefined, lastEvents: undefined, results: undefined, cartoUsedRound: 0, crises: [], crisisRound: 0, crisisIdx: 0 });
   },
 
   draftCost: () => {
@@ -97,7 +108,7 @@ export const useGame = create<Store>((set, get) => ({
     if (!game || !h) return 0;
     let c = chainCost(draft, game.product, chainComponents(draft, game.product));
     if (h.envoy === 'broker_of_shadows') c *= 0.9;
-    return c + h.auditsThisRound * auditCost();
+    return c + h.auditsThisRound * auditCost() + (h.extraSpend ?? 0);
   },
 
   audit: () => {
@@ -111,6 +122,34 @@ export const useGame = create<Store>((set, get) => ({
     audio.chime(0.7);
     get().say(revealed.length ? 'audit_found' : 'audit_clean', revealed[0]);
     get().bump();
+  },
+
+  spend: (amount) => {
+    const h = get().human();
+    if (!h) return;
+    h.extraSpend = (h.extraSpend ?? 0) + amount;
+    h.audits += 1;
+    get().bump();
+  },
+
+  ship: () => {
+    get().openMarket();
+    if (get().game?.phase === 'settled') get().go('voyage');
+  },
+
+  startCrises: () => {
+    const { game } = get();
+    if (!game || get().crisisRound === game.round || game.phase !== 'settled') return;
+    const crises = planCrises(game, 3);
+    set({ crises, crisisRound: game.round, crisisIdx: 0, lastEvents: { eventIds: [crises[0].eventId], hits: crises[0].botHits } });
+    get().bump();
+  },
+
+  showCrisis: (i) => {
+    const c = get().crises[i];
+    if (!c) return;
+    audio.thud();
+    set({ crisisIdx: i, lastEvents: { eventIds: [c.eventId], hits: c.botHits } });
   },
 
   cartographerReveal: (id) => {
@@ -172,7 +211,7 @@ export const useGame = create<Store>((set, get) => ({
 
   reset: () => set({
     stage: 'threshold', game: undefined, productId: undefined, envoy: undefined, house: '', draft: emptyChain(),
-    settlement: undefined, lastEvents: undefined, results: undefined, line: '', cartoUsedRound: 0,
+    settlement: undefined, lastEvents: undefined, results: undefined, line: '', cartoUsedRound: 0, crises: [], crisisRound: 0, crisisIdx: 0,
   }),
 }));
 

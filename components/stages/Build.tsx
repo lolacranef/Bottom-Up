@@ -14,6 +14,8 @@ import { Btn, BudgetBar, Divider, EBadge, RiskBreakdown } from '../ui/kit';
 import { Crystal } from './Intro';
 import { info, type Info } from './info';
 import { Companion, NextCTA } from '../ui/Companion';
+import { AuditButton } from '../ui/AuditModal';
+import { money } from '@/engine/crises';
 import { Vista, vistaFor } from '../vista/Vista';
 
 // ───────── shared ─────────
@@ -102,9 +104,7 @@ function BudgetAndAudit() {
   return (
     <>
       <BudgetBar cost={cost} budget={TUNING.roundBudget} />
-      <Btn small onClick={audit} disabled={!canAudit} title="Reveal hidden subtier risk on your current choices (6% of round budget)">
-        Traceability Audit · {Math.round(auditCost())}{h?.auditsThisRound ? ` (${h.auditsThisRound})` : ''}
-      </Btn>
+      <AuditButton />
     </>
   );
 }
@@ -173,7 +173,7 @@ function SitePicker() {
       <EthicsKey />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 8px' }}>
         <Crystal mineral={mineral} size={16} />
-        <span style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>{MINERAL_GLOW[mineral].form}. Choose a site, or blend two for diversification.</span>
+        <span style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>Pick one mine, or split between two so one problem can’t stop all your supply.</span>
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {sitesFor(mineral).map((s) => {
@@ -181,12 +181,12 @@ function SitePicker() {
           return <OptionRow key={s.id} id={s.id} selected={!!pick} share={pick?.share} onClick={() => set({ focus: s.id })} />;
         })}
       </div>
-      <Divider label="Field dossier" />
+      <Divider label="About this mine" />
       <Dossier id={focusSite} />
       {focusSite && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-          <Btn small primary onClick={() => assign(focusSite)}>{primary === focusSite && picks.length === 1 ? 'Assigned ✓' : 'Assign as sole source'}</Btn>
-          {primary && primary !== focusSite && <Btn small onClick={() => blend(focusSite)} title={`Small coordination cost (+${TUNING.blendCoordinationCost}/round)`}>Blend 70/30 with primary</Btn>}
+          <Btn small primary onClick={() => assign(focusSite)}>{primary === focusSite && picks.length === 1 ? 'Chosen ✓' : 'Buy from this mine'}</Btn>
+          {primary && primary !== focusSite && <Btn small onClick={() => blend(focusSite)} title={`Small coordination cost (+${TUNING.blendCoordinationCost}/round)`}>Split 70/30 with your current mine</Btn>}
         </div>
       )}
     </>
@@ -206,11 +206,11 @@ export function AtlasStage() {
       <Footer>
         <BudgetAndAudit />
         <span className="muted" style={{ fontSize: 13 }}>Chain ethics <span className="num">{Object.values(draft.sites).some((x) => x?.length) ? Math.round(draftE(draft, h?.revealed)) : '—'}</span></span>
-        <Btn primary small disabled={!allSites || draftCost() > TUNING.roundBudget} onClick={() => go('extraction')}>Strike the veins</Btn>
+        <Btn primary small disabled={!allSites || draftCost() > TUNING.roundBudget} onClick={() => go('extraction')}>Start mining</Btn>
       </Footer>
       <Companion />
-      <NextCTA ready={allSites} label={draftCost() > TUNING.roundBudget ? 'Over budget: trim a site' : 'Strike the veins'} hint={`Every vein is chosen. Chain ethics ${Math.round(draftE(draft, h?.revealed))}.`} onGo={() => { if (draftCost() <= TUNING.roundBudget) go('extraction'); }} />
-      <Panel chapter="V · The Site Atlas" title="Where will you open the earth?">
+      <NextCTA ready={allSites} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick a cheaper mine' : 'Start mining'} hint={`Every mineral has a mine. Your ethics score so far: ${Math.round(draftE(draft, h?.revealed))}.`} onGo={() => { if (draftCost() <= TUNING.roundBudget) go('extraction'); }} />
+      <Panel chapter="Step 1 of 4 · Mines" title="Choose where each mineral is mined">
         <SitePicker />
       </Panel>
     </div>
@@ -219,14 +219,14 @@ export function AtlasStage() {
 
 // ───────── 06 · Extraction ─────────
 const METHOD_COPY: Record<string, { verb: string; scene: string; sober?: boolean }> = {
-  open_pit: { verb: 'Hold to charge a seismic pulse', scene: 'The island peels open in terraced rings; ore veins glow beneath.' },
-  brine: { verb: 'Hold to draw the sun across the sky', scene: 'Turquoise ponds mirror the sky. As the water drops, lithium blooms into light-mist. The water does not come back.' },
-  underground: { verb: 'Hold to descend and tap the vein', scene: 'A light-elevator sinks into caverns lined with geodes.' },
-  hpal: { verb: 'Hold the pressure gauge steady', scene: 'Pressure vessels hiss under red skies, and coal plumes drift across the bay.' },
-  recycled: { verb: 'Hold to deconstruct', scene: 'Old devices dissolve into light and re-crystallize.' },
-  lab: { verb: 'Hold to grow the crystal', scene: 'Carbon settles atom by atom into a perfect lattice.' },
-  artisanal: { verb: '', scene: 'Small, dim tunnels lit by flickering hand lamps. There is no mini-game here; this is not a game for the people who work it.', sober: true },
-  isl: { verb: '', scene: 'Chemical-green seepage spreads through the soil. The hillside’s plants wilt into ash.', sober: true },
+  open_pit: { verb: 'Hold to blast the rock', scene: 'An open-pit mine: huge terraced holes dug from the surface. Cheap at scale, hard on the land around it.' },
+  brine: { verb: 'Hold to evaporate the brine', scene: 'Salty underground water is pumped into ponds and left to dry in the sun until lithium is left behind. It uses huge amounts of water in a desert.' },
+  underground: { verb: 'Hold to drill the tunnel', scene: 'An underground mine: tunnels follow the ore deep below. Less surface damage, more danger for miners.' },
+  hpal: { verb: 'Hold to build pressure', scene: 'Ore is cooked in acid under high heat and pressure, often powered by coal. Fast and cheap, but polluting.' },
+  recycled: { verb: 'Hold to break down old devices', scene: 'Old batteries and electronics are taken apart and their metals recovered. No new mine needed.' },
+  lab: { verb: 'Hold to grow the crystal', scene: 'The material is grown in a lab from raw carbon, atom by atom. Clean, but energy-hungry.' },
+  artisanal: { verb: '', scene: 'Small hand-dug tunnels, often without safety gear, sometimes worked by children. There is no mini-game here: this is not a game for the people who do this work.', sober: true },
+  isl: { verb: '', scene: 'Chemicals are pumped into the hillside to dissolve the ore. They leak into soil and rivers, and the plants die.', sober: true },
 };
 
 export function ExtractionStage() {
@@ -302,7 +302,7 @@ export function ExtractionStage() {
         {done && <div className="num" style={{ color: 'var(--gilt)' }}>Yield · {gems} / 10</div>}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 12 }}>
           <Btn small onClick={() => go('refinery')}>Skip scenes</Btn>
-          <Btn small primary disabled={!done} onClick={() => (k + 1 < sites.length ? setK(k + 1) : go('refinery'))}>{k + 1 < sites.length ? 'Next site' : 'To the Refinery'}</Btn>
+          <Btn small primary disabled={!done} onClick={() => (k + 1 < sites.length ? setK(k + 1) : go('refinery'))}>{k + 1 < sites.length ? 'Next mine' : 'Next: refiners'}</Btn>
         </div>
       </div>
     </div>
@@ -328,11 +328,11 @@ function RefinerPicker() {
           </button>
         ))}
       </div>
-      <p style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>China dominates processing for most critical minerals. That makes it the cheap, fast choice, and it carries export-control exposure.</p>
+      <p style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>China refines most of the world’s critical minerals. That makes Chinese refiners cheap and fast, but China can block exports at any time.</p>
       <div style={{ display: 'grid', gap: 8 }}>
         {refinersFor(m).map((r) => <OptionRow key={r.id} id={r.id} selected={chosen === r.id} onClick={() => set({ focus: r.id })} />)}
       </div>
-      <Divider label="Refiner dossier" />
+      <Divider label="About this refiner" />
       <Dossier id={f} />
       {f && PROCESSOR_BY_ID[f] && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
@@ -342,7 +342,7 @@ function RefinerPicker() {
             const next = g.product.bom.find((b) => !after.refiners[b.mineral]);
             if (next) setTimeout(() => { setM(next.mineral); set({ focus: undefined }); }, 650);
           }}>{chosen === f ? 'Refining here ✓' : `Refine ${MINERAL_LABEL[m]} here`}</Btn>
-          <Btn small onClick={() => setDraft((c) => { for (const b of g.product.bom) if (refinersFor(b.mineral).some((x) => x.id === f)) c.refiners[b.mineral] = f; })}>Use for every eligible stream</Btn>
+          <Btn small onClick={() => setDraft((c) => { for (const b of g.product.bom) if (refinersFor(b.mineral).some((x) => x.id === f)) c.refiners[b.mineral] = f; })}>Use it for every mineral it can refine</Btn>
         </div>
       )}
     </>
@@ -358,10 +358,10 @@ export function RefineryStage() {
   const ok = g.product.bom.every((b) => draft.refiners[b.mineral]);
   return (
     <div className="stage">
-      <Footer><BudgetAndAudit /><Btn primary small disabled={!ok || draftCost() > TUNING.roundBudget} onClick={() => go('forge')}>To the Forge</Btn></Footer>
+      <Footer><BudgetAndAudit /><Btn primary small disabled={!ok || draftCost() > TUNING.roundBudget} onClick={() => go('forge')}>Next: factory</Btn></Footer>
       <Companion />
-      <NextCTA ready={ok} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'To the Forge'} hint="Every stream has a refiner." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('forge'); }} />
-      <Panel chapter="VII · The Refinery" title="Who purifies the ore?"><RefinerPicker /></Panel>
+      <NextCTA ready={ok} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Next: choose a factory'} hint="Every mineral has a refiner." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('forge'); }} />
+      <Panel chapter="Step 2 of 4 · Refiners" title="Choose who cleans and processes each mineral"><RefinerPicker /></Panel>
     </div>
   );
 }
@@ -377,7 +377,7 @@ function ForgePicker() {
       <div style={{ display: 'grid', gap: 8 }}>
         {FORGES.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.forge === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.forge = r.id; }); }} />)}
       </div>
-      <Divider label="Forge dossier" />
+      <Divider label="About this factory" />
       <Dossier id={f} />
     </>
   );
@@ -389,10 +389,10 @@ export function ForgeStage() {
   const draftCost = useGame((s) => s.draftCost);
   return (
     <div className="stage">
-      <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.forge || draftCost() > TUNING.roundBudget} onClick={() => go('passage')}>To the Passage</Btn></Footer>
+      <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.forge || draftCost() > TUNING.roundBudget} onClick={() => go('passage')}>Next: shipping</Btn></Footer>
       <Companion />
-      <NextCTA ready={!!draft.forge} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'To the Passage'} hint="The halos are lit." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('passage'); }} />
-      <Panel chapter="VIII · The Forge" title="Where are the halos lit?"><ForgePicker /></Panel>
+      <NextCTA ready={!!draft.forge} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Next: choose shipping'} hint="Your factory is chosen." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('passage'); }} />
+      <Panel chapter="Step 3 of 4 · Factory" title="Choose where your product is built"><ForgePicker /></Panel>
     </div>
   );
 }
@@ -405,16 +405,16 @@ function PassagePicker() {
   const h = useHuman();
   return (
     <>
-      <div className="italiana" style={{ fontSize: 12 }}>Carrier</div>
+      <div className="italiana" style={{ fontSize: 12 }}>Shipping company</div>
       <div style={{ display: 'grid', gap: 8, margin: '8px 0 14px' }}>
         {CARRIERS.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.carrier === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.carrier = r.id; }); }} />)}
       </div>
-      <div className="italiana" style={{ fontSize: 12 }}>Route</div>
+      <div className="italiana" style={{ fontSize: 12 }}>Sea route</div>
       <div style={{ display: 'grid', gap: 8, margin: '8px 0' }}>
         {ROUTES.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.route === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.route = r.id; }); }} />)}
       </div>
       {h?.envoy === 'leviathan_pilot' && <p className="chip aurora">Leviathan Pilot: −15% shipping risk on every route</p>}
-      <Divider label="Passage dossier" />
+      <Divider label="About this choice" />
       <Dossier id={focus && (PROCESSOR_BY_ID[focus]?.kind === 'carrier' || ROUTE_BY_ID[focus]) ? focus : draft.route || undefined} />
     </>
   );
@@ -428,8 +428,8 @@ export function PassageStage() {
     <div className="stage">
       <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.carrier || !draft.route || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Inspect &amp; ship</Btn></Footer>
       <Companion />
-      <NextCTA ready={!!draft.carrier && !!draft.route} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Inspect your product'} hint="Carrier and route are set. See what you built before it ships." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('preview'); }} />
-      <Panel chapter="IX · The Passage" title="Which seas carry it?"><PassagePicker /></Panel>
+      <NextCTA ready={!!draft.carrier && !!draft.route} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Inspect your product'} hint="Shipping is set. Take a look at what you built before it ships." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('preview'); }} />
+      <Panel chapter="Step 4 of 4 · Shipping" title="Choose a shipping company and a sea route"><PassagePicker /></Panel>
     </div>
   );
 }
@@ -452,13 +452,13 @@ export function AdjustStage() {
     <div className="stage">
       <Footer>
         <BudgetAndAudit />
-        <span className="muted" style={{ fontSize: 12.5 }}>{changed.length} switch{changed.length === 1 ? '' : 'es'} · <span className="num">−{changed.length * TUNING.switchCost}</span></span>
-        <Btn small onClick={() => set({ draft: cloneChain(h.chain) })} disabled={!changed.length}>Hold</Btn>
-        <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Commit round {g.round}</Btn>
+        <span className="muted" style={{ fontSize: 12.5 }}>{changed.length} change{changed.length === 1 ? '' : 's'} · switching costs <span className="num">{money(changed.length * TUNING.switchCost)}</span></span>
+        <Btn small onClick={() => set({ draft: cloneChain(h.chain) })} disabled={!changed.length}>Undo changes</Btn>
+        <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Inspect & ship round {g.round}</Btn>
       </Footer>
       <Companion />
-      <Panel chapter={`Round ${g.round} of ${g.config.rounds} · Adjust`} title="Switch, diversify, audit or hold">
-        {oracle && <p className="chip violet" style={{ marginBottom: 10 }}>Glass Oracle: the next card is a {oracle} event</p>}
+      <Panel chapter={`Round ${g.round} of ${g.config.rounds} · Adjust`} title="Change suppliers, audit them, or keep what works">
+        
         <div className="tabs" style={{ marginBottom: 12 }}>
           {(['sites', 'refiners', 'forge', 'passage'] as const).map((t) => <button key={t} className={`tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>)}
         </div>

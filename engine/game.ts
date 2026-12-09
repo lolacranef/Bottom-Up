@@ -40,7 +40,7 @@ export function newPlayer(id: string, house: string, envoy: EnvoyId, isBot: bool
     id, house, envoy, isBot, botArchetype, chain: emptyChain(), allocation: { ...product.demand },
     cash: 0, audits: 0, auditsThisRound: 0, switches: 0, cheaperSwitchesAfterEvent: 0, eventsSuffered: [], revealed: new Set(),
     marketLocks: {}, demandMods: {}, priceMod: [], brandHit: [], supplyCuts: [], opexMod: [], waccMod: 0, pendingCosts: 0, capexLost: 0,
-    history: [], umbraRounds: 0,
+    history: [], umbraRounds: 0, extraSpend: 0,
   };
 }
 
@@ -119,6 +119,8 @@ export interface Settlement {
   eVisible: number;
   eTrue: number;
   units: number;
+  unitsByPool: Record<Pool, number>;
+  breakdown: { mining: number; refining: number; factory: number; shipping: number; audits: number };
 }
 
 /** Market Open: settle every player's round. */
@@ -161,8 +163,16 @@ export function settleRound(g: GameState): Record<string, Settlement> {
     }
     const revenue = POOLS.reduce((a, k) => a + revenueByPool[k], 0);
     const opex = roundCost(g, p, comps) * Math.max(0.5, 1 + sumActive(p.opexMod));
-    const auditSpend = p.auditsThisRound * auditCost();
+    const auditSpend = p.auditsThisRound * auditCost() + (p.extraSpend ?? 0);
     const costs = opex + auditSpend;
+    const byKind = { mining: 0, refining: 0, factory: 0, shipping: 0 };
+    for (const c of comps) byKind[c.kind === 'site' ? 'mining' : c.kind === 'refiner' ? 'refining' : c.kind === 'forge' ? 'factory' : 'shipping'] += c.weight * c.cost;
+    const rawTot = byKind.mining + byKind.refining + byKind.factory + byKind.shipping || 1;
+    const breakdown = {
+      mining: (opex * byKind.mining) / rawTot, refining: (opex * byKind.refining) / rawTot, factory: (opex * byKind.factory) / rawTot,
+      shipping: (opex * byKind.shipping) / rawTot, audits: auditSpend,
+    };
+    const unitsByPool = { NA: units * eff.byPool.NA, EU: units * eff.byPool.EU, APAC: units * eff.byPool.APAC } as Record<Pool, number>;
     const eventLoss = p.pendingCosts;
     const profit = revenue - costs - eventLoss;
     p.cash += profit;
@@ -170,9 +180,10 @@ export function settleRound(g: GameState): Record<string, Settlement> {
     p.history.push({
       round: g.round, chain: JSON.parse(JSON.stringify(p.chain)), eChain: eTrue, eVisible, revenue, costs, eventLoss, profit, cash: p.cash, events: [],
     });
-    out[p.id] = { revenue, revenueByPool, costs, eventLoss, profit, eVisible, eTrue, units };
+    out[p.id] = { revenue, revenueByPool, costs, eventLoss, profit, eVisible, eTrue, units: units * eff.total, unitsByPool, breakdown };
     p.pendingCosts = 0;
     p.auditsThisRound = 0;
+    p.extraSpend = 0;
     // tick durations
     for (const pool of POOLS) if ((p.marketLocks[pool] ?? 0) > 0) p.marketLocks[pool]! -= 1;
     for (const pool of POOLS) { const d = p.demandMods[pool]; if (d) d.rounds -= 1; }
@@ -212,11 +223,12 @@ export function drawEventIds(g: GameState): string[] {
 /** The Glass Oracle's preview of the next card's category. */
 export const peekNextCategory = (g: GameState) => (g.deck[0] ? EVENT_BY_ID[g.deck[0]].category : undefined);
 
-export function resolveEvents(g: GameState, ids = drawEventIds(g)): { eventIds: string[]; hits: EventHit[] } {
+export function resolveEvents(g: GameState, ids = drawEventIds(g), only?: (p: PlayerState) => boolean): { eventIds: string[]; hits: EventHit[] } {
   const hits: EventHit[] = [];
   for (const id of ids) {
     const ev = EVENT_BY_ID[id];
     for (const p of g.players) {
+      if (only && !only(p)) continue;
       const comps = componentsOf(g, p);
       const eTrue = eChainOf(comps, 'true');
       const eVisible = eChainOf(comps, 'visible');
@@ -247,7 +259,7 @@ export function resolveEvents(g: GameState, ids = drawEventIds(g)): { eventIds: 
   return { eventIds: ids, hits };
 }
 
-function applyEffects(g: GameState, p: PlayerState, ev: EventDef, matched: Component[], eTrue: number): string[] {
+export function applyEffects(g: GameState, p: PlayerState, ev: EventDef, matched: Component[], eTrue: number): string[] {
   const notes: string[] = [];
   const envScale = perk(p, 'ironbloom') && ev.axis.includes('ENV') ? 0.8 : 1;
   const matchedMinerals = Array.from(new Set(matched.map((c) => c.mineral).filter(Boolean))) as Mineral[];

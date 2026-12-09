@@ -30,7 +30,8 @@ const RIG: Record<Stage, { dist: number; dim: number; auto: boolean; offset?: [n
   refinery: { dist: 5.4, dim: 1, auto: false },
   forge: { dist: 5.6, dim: 1, auto: false },
   passage: { dist: 6.6, dim: 1, auto: false },
-  market: { dist: 6.8, dim: 1, auto: true },
+  market: { dist: 9, dim: 0.25, auto: true },
+  voyage: { dist: 9.5, dim: 0.2, auto: true },
   reveal: { dist: 8.5, dim: 0.45, auto: true },
   event: { dist: 6.2, dim: 0.85, auto: false },
   adjust: { dist: 5.8, dim: 1, auto: false },
@@ -140,7 +141,7 @@ function World() {
 
   let fieldIds: string[] = [];
   let dimOthers = false;
-  if (stage === 'threshold' || stage === 'manifest' || stage === 'envoy' || stage === 'house' || stage === 'draw' || stage === 'reveal' || stage === 'reckoning') {
+  if (stage === 'threshold' || stage === 'manifest' || stage === 'envoy' || stage === 'house' || stage === 'draw' || stage === 'reveal' || stage === 'reckoning' || stage === 'voyage' || stage === 'market') {
     fieldIds = game ? game.product.bom.flatMap((b) => sitesFor(b.mineral).map((s) => s.id)) : SITES.map((s) => s.id);
     dimOthers = true;
   } else if ((stage === 'atlas' || stage === 'adjust') && atlasMineral) {
@@ -151,7 +152,7 @@ function World() {
 
   const showRefiners = stage === 'refinery' || stage === 'adjust';
   const showForges = stage === 'forge' || stage === 'adjust';
-  const showLanes = ['passage', 'market', 'event', 'adjust'].includes(stage);
+  const showLanes = ['passage', 'event', 'adjust'].includes(stage);
 
   return (
     <>

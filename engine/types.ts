@@ -149,6 +149,7 @@ export interface PlayerState {
   capexLost: number;
   history: RoundSnapshot[];
   umbraRounds: number;
+  extraSpend: number; // audits & investigations bought this round (added to costs at settlement)
 }
 
 export type BotArchetype = 'vanta' | 'orrin' | 'calder' | 'verity';

@@ -128,6 +128,17 @@ input[type='range'] { accent-color: var(--veyra-teal); width: 100%; }
 .envoy-fig.charging .fig-orbit-b { animation-duration: .5s; }
 .envoy-fig.charging .fig-eyes { animation: none; transform: scale(1.5, 1.6); }
 .envoy-fig .fig-scan { animation: figScan .7s linear infinite; }
+.envoy-fig .fig-sway { transform-box: view-box; transform-origin: 130px 220px; animation: figSway 3.6s ease-in-out infinite alternate; }
+.envoy-fig .fig-swirl { transform-box: fill-box; transform-origin: center; animation: figSwirl 3.2s ease-in-out infinite alternate; }
+.envoy-fig .fig-gear { transform-box: view-box; animation: figSpin 6s linear infinite; }
+.envoy-fig .fig-pendulum { transform-box: view-box; animation: figPend 1.6s ease-in-out infinite alternate; }
+.envoy-fig .fig-wing { transform-box: view-box; animation: figWing 2.8s ease-in-out infinite; }
+.envoy-fig .fig-coin { transform-box: view-box; animation: figCoin 1.8s ease-in-out infinite; }
+@keyframes figSway { from { transform: rotate(-4deg) } to { transform: rotate(4deg) } }
+@keyframes figSwirl { from { transform: translate(-4px, 2px) scale(.9) } to { transform: translate(4px, -3px) scale(1.15) } }
+@keyframes figPend { from { transform: rotate(-14deg) } to { transform: rotate(14deg) } }
+@keyframes figWing { 0%,100% { transform: scaleX(1) } 50% { transform: scaleX(.82) } }
+@keyframes figCoin { 0%,100% { transform: scaleX(1) } 50% { transform: scaleX(.2) } }
 @keyframes figBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
 @keyframes figBreathe { 0%,100% { transform: scale(1); opacity: .9 } 50% { transform: scale(1.06); opacity: 1 } }
 @keyframes figSpin { to { transform: rotate(360deg) } }
@@ -172,6 +183,10 @@ input[type='range'] { accent-color: var(--veyra-teal); width: 100%; }
 .vista .v-drone { animation: vDrone 5s ease-in-out infinite; transform-box: view-box; }
 .vista .v-sweep { animation: vSweep 4s ease-in-out infinite alternate; transform-box: view-box; }
 .vista .v-flag { animation: vFlag 1.2s ease-in-out infinite alternate; transform-origin: left center; }
+.vista .v-sway { animation: vSway 4.5s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.vista .v-fall { animation: vFall .9s linear infinite; }
+@keyframes vSway { from { transform: rotate(-2.5deg) } to { transform: rotate(2.5deg) } }
+@keyframes vFall { to { stroke-dashoffset: -24 } }
 @keyframes vFlicker { 0% { opacity: 1 } 50% { opacity: .35 } 100% { opacity: .9 } }
 @keyframes vFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 @keyframes vSpore { 0% { transform: translate(0,0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translate(14px,-80px); opacity: 0 } }

@@ -6,6 +6,7 @@ import type { EnvoyId, Mineral } from '@/engine/types';
 import { audio } from '@/lib/audio';
 import { codex } from '@/lib/codex';
 import { LogoMark } from '../ui/Logo';
+import { EnvoyFigure, PERK_PLAIN } from '../ui/Companion';
 import { useGame } from '@/lib/store';
 import { Btn, Divider, Sigil } from '../ui/kit';
 
@@ -43,15 +44,14 @@ export function Threshold() {
       </div>
       <div className="narr" style={{ fontSize: 26, fontStyle: 'italic', color: '#F4E6C4', textShadow: '0 2px 14px rgba(0,0,0,.9)' }}>A Game of Luminous Supply</div>
       <p className="narr" style={{ maxWidth: 600, textAlign: 'center', fontSize: 19, lineHeight: 1.6, color: '#F3F7FA', textShadow: '0 1px 2px rgba(0,0,0,.95), 0 0 18px rgba(0,0,0,.85)' }}>
-        Build a product from the bedrock up. Choose where the earth is opened, who refines it, who forges it, and which seas carry it.
-        Every choice glows, or bleeds. Rivals are watching. The market remembers.
+        Build a real product, from the mine to the store. Choose who mines the minerals, who refines them, where it is built and how it ships.
+        Then sell it, and deal with the real-world crises that hit supply chains every day. Cheap choices can cost you later.
       </p>
       <div style={{ display: 'flex', gap: 12, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
         <Btn primary onClick={() => enter(false)}>Enter Solo</Btn>
         <Btn onClick={() => enter(true)} title="Seeded daily scenario: the same events for everyone">Daily Expedition</Btn>
-        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Open a Salon · Soon</Btn>
-        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Join a Salon · Soon</Btn>
-      </div>
+        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Multiplayer · Soon</Btn>
+              </div>
       <div className="glass" style={{ marginTop: 22, padding: '12px 18px', display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
         <label className="italiana" style={{ fontSize: 12 }}>Difficulty&nbsp;
           <span className="tabs" style={{ display: 'inline-flex' }}>
@@ -62,8 +62,8 @@ export function Threshold() {
         </label>
         <label className="italiana" style={{ fontSize: 12 }}>Rounds&nbsp;
           <span className="tabs" style={{ display: 'inline-flex' }}>
-            <button className={`tab ${settings.rounds === 3 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 3 })}>3 · Quick Run</button>
-            <button className={`tab ${settings.rounds === 5 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 5 })}>5 · Full</button>
+            <button className={`tab ${settings.rounds === 3 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 3 })}>3 rounds</button>
+            <button className={`tab ${settings.rounds === 5 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 5 })}>5 rounds</button>
           </span>
         </label>
         {!process.env.NEXT_PUBLIC_STATIC && <label className="italiana" style={{ fontSize: 12, cursor: 'pointer' }}>
@@ -93,15 +93,15 @@ export function EnvoyStage() {
   const nav = (d: number) => { audio.click(); setI((i + d + ENVOYS.length) % ENVOYS.length); };
   return (
     <div className="stage" onKeyDown={(ev) => { if (ev.key === 'ArrowRight') nav(1); if (ev.key === 'ArrowLeft') nav(-1); }}>
-      <StageHeader chapter="I · The Envoy" title="Choose Your Envoy" sub="A mythic archetype of the supply chain will walk beside you." />
+      <StageHeader chapter="Step 1 · Your guide" title="Choose your guide" sub="Your guide walks you through the game, explains every choice in plain words, and has a special ability." />
       <div style={{ position: 'absolute', top: '30%', left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 28 }}>
         <button className="btn small" style={{ fontFamily: 'var(--font-manrope)', fontSize: 18, letterSpacing: 0 }} onClick={() => nav(-1)} aria-label="Previous envoy">←</button>
         <div className="glass" style={{ width: 460, padding: 28, textAlign: 'center', position: 'relative', overflow: 'hidden', animation: 'rise .6s ease both' }} key={e.id}>
-          <Diorama color={e.color} glyph={e.glyph} />
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '-6px 0 4px' }}><EnvoyFigure envoy={e} size={200} /></div>
           <div className="hero" style={{ fontSize: 32, fontStyle: 'italic' }}>{e.name}</div>
           <p className="narr" style={{ fontSize: 17, lineHeight: 1.4 }}>{e.form}</p>
-          <Divider label="Perk" />
-          <p style={{ color: e.color }}>{e.perk}</p>
+          <Divider label="Special ability" />
+          <p style={{ color: e.color, fontSize: 16 }}>{PERK_PLAIN[e.id]}</p>
           <div className="muted italiana" style={{ fontSize: 11 }}>Trail · {e.trail}</div>
           {locked && <p className="chip violet" style={{ marginTop: 12 }}>Locked: {lock!.hint}</p>}
           <div style={{ marginTop: 18 }}>
@@ -177,7 +177,7 @@ export function HouseStage() {
 
   return (
     <div className="stage">
-      <StageHeader chapter="II · The House" title="Name Your House" sub="Type a name, or spin the Loom." />
+      <StageHeader chapter="Step 2 · Your company" title="Name your company" sub="Type a name, or spin for a random one." />
       <div className="glass" style={{ position: 'absolute', top: '29%', left: '50%', transform: 'translateX(-50%)', width: 640, padding: 28 }}>
         <div className="tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
           <button className={`tab ${mode === 'loom' ? 'active' : ''}`} onClick={() => setMode('loom')}>Spin the Loom</button>
@@ -258,7 +258,7 @@ export function DrawStage() {
   const active = picked ?? orbit ?? hover;
   return (
     <div className="stage" onMouseMove={(e) => setMouse({ x: (e.clientX / window.innerWidth) * 100, y: (e.clientY / window.innerHeight) * 100 })}>
-      <StageHeader chapter="III · The Draw" title="Draw Your Product" sub="Pick a card, or spin the Orrery." />
+      <StageHeader chapter="Step 3 · Your product" title="Choose what you will make" sub="Pick a product, or spin for a random one." />
       <div style={{ position: 'absolute', top: '27%', left: 0, right: 0, display: 'flex', justifyContent: 'center', perspective: 1400 }}>
         {PRODUCTS.map((p, k) => {
           const mid = (PRODUCTS.length - 1) / 2;
