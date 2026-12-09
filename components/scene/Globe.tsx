@@ -14,7 +14,7 @@ const vert = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 
-// The Veyra Lens: moss-light continents, coral-light coasts, luminous glass oceans.
+// The Veyra Lens: moss-light continents, coral-light coasts, turquoise glass seas.
 const frag = /* glsl */ `
   uniform sampler2D uMask; uniform sampler2D uGlow; uniform float uTime; uniform float uDim; uniform float uReady;
   varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
@@ -34,10 +34,10 @@ const frag = /* glsl */ `
     float caustic = pow(abs(sin((c1 - c2) * 9.0)), 12.0);
     // luminous glass ocean: light seems to pass through its face, deepening to violet at the limb
     float facing = max(dot(vNormal, vView), 0.0);
-    vec3 deep = vec3(0.07, 0.10, 0.32), bright = vec3(0.19, 0.34, 0.68), lilac = vec3(0.34, 0.28, 0.72);
+    vec3 deep = vec3(0.02, 0.24, 0.40), bright = vec3(0.08, 0.60, 0.68), lilac = vec3(0.06, 0.26, 0.58);
     vec3 ocean = mix(deep, bright, smoothstep(0.05, 1.0, facing) * 0.75 + c1 * 0.25);
-    ocean = mix(ocean, lilac, 0.12 + 0.30 * (1.0 - facing));
-    ocean += vec3(0.55, 0.80, 1.0) * pow(caustic, 2.0) * 0.12;
+    ocean = mix(ocean, lilac, 0.08 + 0.32 * (1.0 - facing));
+    ocean += vec3(0.70, 1.0, 0.95) * pow(caustic, 2.0) * 0.14;
     // glass sheen: a soft highlight from the upper left of the viewer
     vec3 H = normalize(normalize(vView + vec3(-0.35, 0.55, 0.0)) + vView);
     float nh = max(dot(vNormal, H), 0.0);
@@ -46,11 +46,11 @@ const frag = /* glsl */ `
     float topo = fbm(vUv * vec2(140.0, 70.0));
     float vein = smoothstep(0.62, 0.66, fbm(vUv * vec2(60.0, 30.0) + uTime * 0.01));
     float pulse = 0.85 + 0.15 * sin(uTime * 0.6 + topo * 6.0);
-    vec3 moss = mix(vec3(0.03, 0.12, 0.10), vec3(0.12, 0.62, 0.52), topo) * pulse;
-    moss += vec3(0.6, 0.95, 0.9) * vein * 0.25;
+    vec3 moss = mix(vec3(0.03, 0.10, 0.05), vec3(0.16, 0.46, 0.24), topo) * pulse;
+    moss += vec3(0.75, 0.95, 0.6) * vein * 0.2;
     vec3 col = mix(ocean, moss, land);
     col += vec3(0.24, 0.95, 0.84) * coast * 0.55 + vec3(0.73, 0.64, 1.0) * coast * coast * 0.25;
-    col += vec3(0.48, 0.55, 1.0) * fres * 0.5;
+    col += vec3(0.35, 0.85, 1.0) * fres * 0.45;
     col *= uDim;
     // colors above are authored in display (sRGB) space; convert to linear for the renderer
     gl_FragColor = vec4(pow(max(col, 0.0), vec3(2.2)), 1.0);
