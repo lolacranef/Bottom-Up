@@ -164,7 +164,7 @@ export function RevealStage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, fontSize: 12.5 }}>
                 <span className="muted">Cash</span><span className="num" style={{ textAlign: 'right', color: 'var(--gilt)' }}>{fmt(p.cash)}</span>
                 <span className="muted">EV (proj.)</span><span className="num" style={{ textAlign: 'right', color: 'var(--veyra-teal)' }}>{fmt(ev)}</span>
-                <span className="muted">E chain</span><span style={{ textAlign: 'right' }}><EBadge E={eVis} /></span>
+                <span className="muted">Chain ethics</span><span style={{ textAlign: 'right' }}><EBadge E={eVis} /></span>
                 <span className="muted">Resilience</span><span className="num" style={{ textAlign: 'right' }}>{res.toFixed(2)}</span>
                 <span className="muted">Events suffered</span><span className="num" style={{ textAlign: 'right' }}>{events}</span>
                 <span className="muted">Last profit</span><span className="num" style={{ textAlign: 'right' }}>{fmt(profit)}</span>

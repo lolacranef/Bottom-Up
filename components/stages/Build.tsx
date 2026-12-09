@@ -4,13 +4,13 @@ import { CARRIERS, FORGES, PROCESSOR_BY_ID, ROUTES, ROUTE_BY_ID, refinersFor } f
 import { MINERAL_GLOW, MINERAL_LABEL } from '@/engine/data/products';
 import { SITE_BY_ID, sitesFor } from '@/engine/data/sites';
 import { cloneChain, diffSlots, peekNextCategory } from '@/engine/game';
-import { addRisk, ethicsOf, AXIS_LABELS } from '@/engine/risk';
+import { addRisk, ethicsOf } from '@/engine/risk';
 import { TUNING, auditCost, chainComponents, eChainOf, isChainComplete } from '@/engine/scoring';
-import { RISK_AXES, type Chain, type Mineral, type RiskVector, type Source } from '@/engine/types';
+import { type Chain, type Mineral } from '@/engine/types';
 import { audio } from '@/lib/audio';
 import { mineFx } from '@/lib/mineFx';
 import { useGame } from '@/lib/store';
-import { Btn, BudgetBar, Divider, EBadge, RiskRadar } from '../ui/kit';
+import { Btn, BudgetBar, Divider, EBadge, RiskBreakdown } from '../ui/kit';
 import { Crystal } from './Intro';
 import { info, type Info } from './info';
 import { Companion, NextCTA } from '../ui/Companion';
@@ -57,18 +57,7 @@ function Dossier({ id }: { id?: string }) {
   return (
     <div>
       <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{i.label}</div>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <RiskRadar risk={v.risk} hidden={revealed && i.hidden ? addRisk(i.risk, i.hidden) : undefined} size={190} label={i.label} />
-        <div style={{ fontSize: 15, lineHeight: 1.75 }}>
-          {RISK_AXES.map((a) => (
-            <div key={a} title={AXIS_LABELS[a]}>
-              <span className="mono" style={{ color: 'rgba(234,248,255,.8)' }}>{a}</span>{' '}
-              <span className="num" style={{ color: v.risk[a] >= 70 ? 'var(--ember)' : v.risk[a] >= 40 ? 'var(--gilt)' : 'var(--veyra-teal)' }}>{Math.round(v.risk[a])}</span>
-              {revealed && i.hidden?.[a] ? <span style={{ color: 'var(--lilac-core)' }}> +{i.hidden[a]}</span> : null}
-            </div>
-          ))}
-        </div>
-      </div>
+      <RiskBreakdown risk={i.risk} hidden={revealed ? i.hidden : undefined} E={v.E} />
       <p className="narr" style={{ fontSize: 18, lineHeight: 1.55, margin: '8px 0', color: '#F3F7FA' }}>{i.text}</p>
       {revealed && i.hidden && <p className="chip violet">Violet smoke: hidden subtier risk revealed</p>}
       {!revealed && <p style={{ fontSize: 14.5, color: 'rgba(234,248,255,.78)' }}>Subtier: unaudited. A Traceability Audit reveals what lies upstream.</p>}
@@ -133,6 +122,17 @@ function setDraft(mut: (c: Chain) => void) {
 }
 
 // ───────── 05 · Site Atlas ─────────
+function EthicsKey() {
+  return (
+    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 12, padding: '10px 14px', borderRadius: 12, background: 'rgba(7,6,26,.45)', border: '1px solid var(--mist)', fontSize: 14, color: 'rgba(234,248,255,.88)' }}>
+      <span><b>Ethics score</b> 0–100: higher is cleaner and worth more long-term.</span>
+      <span style={{ color: 'var(--veyra-teal)' }}>✦ 60+ clean</span>
+      <span style={{ color: 'var(--gilt)' }}>◇ 40–59 mixed</span>
+      <span style={{ color: 'var(--ember)' }}>▲ under 40 risky</span>
+    </div>
+  );
+}
+
 function SitePicker() {
   const g = useGame((s) => s.game);
   const draft = useGame((s) => s.draft);
@@ -168,6 +168,7 @@ function SitePicker() {
           );
         })}
       </div>
+      <EthicsKey />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 8px' }}>
         <Crystal mineral={mineral} size={16} />
         <span style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>{MINERAL_GLOW[mineral].form}. Choose a site, or blend two for diversification.</span>
@@ -202,11 +203,11 @@ export function AtlasStage() {
     <div className="stage">
       <Footer>
         <BudgetAndAudit />
-        <span className="muted" style={{ fontSize: 12.5 }}>Chain E <span className="num">{Math.round(draftE(draft, h?.revealed))}</span></span>
+        <span className="muted" style={{ fontSize: 13 }}>Chain ethics <span className="num">{Object.values(draft.sites).some((x) => x?.length) ? Math.round(draftE(draft, h?.revealed)) : '—'}</span></span>
         <Btn primary small disabled={!allSites || draftCost() > TUNING.roundBudget} onClick={() => go('extraction')}>Strike the veins</Btn>
       </Footer>
       <Companion />
-      <NextCTA ready={allSites} label={draftCost() > TUNING.roundBudget ? 'Over budget: trim a site' : 'Strike the veins'} hint={`Every vein is chosen. Chain E ${Math.round(draftE(draft, h?.revealed))}.`} onGo={() => { if (draftCost() <= TUNING.roundBudget) go('extraction'); }} />
+      <NextCTA ready={allSites} label={draftCost() > TUNING.roundBudget ? 'Over budget: trim a site' : 'Strike the veins'} hint={`Every vein is chosen. Chain ethics ${Math.round(draftE(draft, h?.revealed))}.`} onGo={() => { if (draftCost() <= TUNING.roundBudget) go('extraction'); }} />
       <Panel chapter="V · The Site Atlas" title="Where will you open the earth?">
         <SitePicker />
       </Panel>

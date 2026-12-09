@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ENVOY_BY_ID } from '@/engine/data/envoys';
 import { AXIS_LABELS } from '@/engine/risk';
+import { RISK_PLAIN } from './kit';
 import type { Envoy, RiskAxis } from '@/engine/types';
 import { audio } from '@/lib/audio';
 import { useGame } from '@/lib/store';
@@ -162,7 +163,7 @@ export function Companion() {
                 <>
                   <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--lilac-core)', letterSpacing: '.04em' }}>HIDDEN RISK UNCOVERED</div>
                   <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', marginTop: 8 }}>
-                    {hiddenEntries.map(([a, v]) => <span key={a} className="chip violet" style={{ fontSize: 14 }} title={AXIS_LABELS[a]}>{a} +{v}</span>)}
+                    {hiddenEntries.map(([a, v]) => <span key={a} className="chip violet" style={{ fontSize: 14 }} title={AXIS_LABELS[a]}>{RISK_PLAIN[a].name} +{v}</span>)}
                   </div>
                 </>
               ) : (

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AXIS_LABELS, riskBand } from '@/engine/risk';
-import { RISK_AXES, type RiskVector } from '@/engine/types';
+import { RISK_AXES, type RiskAxis, type RiskVector } from '@/engine/types';
 import { audio } from '@/lib/audio';
 
 export function Btn({ children, onClick, primary, small, disabled, title, className = '' }: {
@@ -34,7 +34,7 @@ export function EBadge({ E, hidden }: { E: number; hidden?: boolean }) {
   return (
     <span className={`chip ${cls}`} aria-label={`Ethics ${Math.round(E)}`}>
       <span aria-hidden>{icon}</span>
-      <span className="num" style={{ fontSize: 12.5 }}>E {Math.round(E)}</span>
+      <span className="num" style={{ fontSize: 12.5 }}>Ethics {Math.round(E)}</span>
     </span>
   );
 }
@@ -149,3 +149,72 @@ export function BudgetBar({ cost, budget }: { cost: number; budget: number }) {
 }
 
 export const fmt = (n: number) => (Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toString());
+
+// ── Plain-language risk breakdown (replaces the abbreviation radar in dossiers) ──
+export const RISK_PLAIN: Record<RiskAxis, { name: string; hint: string }> = {
+  CON: { name: 'Conflict', hint: 'Armed groups and war zones' },
+  LAB: { name: 'Labor abuse', hint: 'Forced or child labor' },
+  ENV: { name: 'Environment', hint: 'Pollution, water and habitat damage' },
+  SAN: { name: 'Sanctions', hint: 'Export bans and legal blocks' },
+  GOV: { name: 'Corruption', hint: 'Bribery and weak rule of law' },
+  CHK: { name: 'Shipping', hint: 'Chokepoints and transit disruption' },
+};
+
+const BAND = {
+  low: { word: 'Low', color: 'var(--veyra-teal)' },
+  medium: { word: 'Moderate', color: 'var(--gilt)' },
+  high: { word: 'High', color: '#FF8A5C' },
+  severe: { word: 'Severe', color: 'var(--ember)' },
+} as const;
+
+export function ethicsVerdict(E: number) {
+  if (E >= 70) return { word: 'Clean', color: 'var(--veyra-teal)', line: 'Low chance of scandals, sanctions or shutdowns. Worth more over time.' };
+  if (E >= 55) return { word: 'Mostly sound', color: 'var(--veyra-teal)', line: 'A few concerns, but generally safe.' };
+  if (E >= 40) return { word: 'Mixed', color: 'var(--gilt)', line: 'Real exposure in places. Events may hit you.' };
+  return { word: 'High risk', color: 'var(--ember)', line: 'Cheap now, but likely to cost you later in fines, disruption and reputation.' };
+}
+
+export function RiskBreakdown({ risk, hidden, E }: { risk: RiskVector; hidden?: Partial<RiskVector>; E: number }) {
+  const v = ethicsVerdict(E);
+  const worst = RISK_AXES.slice().sort((a, b) => risk[b] - risk[a])[0];
+  const worstBand = riskBand(risk[worst]);
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 16px', borderRadius: 14, border: `1px solid ${v.color}`, background: 'rgba(7,6,26,.45)', margin: '10px 0 14px' }}>
+        <div style={{ textAlign: 'center', minWidth: 78 }}>
+          <div className="num" style={{ fontSize: 34, lineHeight: 1, color: v.color }}>{Math.round(E)}</div>
+          <div style={{ fontSize: 11.5, letterSpacing: '.12em', color: 'rgba(234,248,255,.7)', marginTop: 4 }}>ETHICS / 100</div>
+        </div>
+        <div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: v.color }}>{v.word}</div>
+          <div style={{ fontSize: 14.5, color: 'rgba(234,248,255,.88)', lineHeight: 1.4 }}>{v.line}</div>
+          {worstBand !== 'low' && (
+            <div style={{ fontSize: 14, marginTop: 4, color: 'rgba(234,248,255,.88)' }}>
+              Biggest concern: <b style={{ color: BAND[worstBand].color }}>{RISK_PLAIN[worst].name}</b>
+            </div>
+          )}
+        </div>
+      </div>
+      <div style={{ fontSize: 13, color: 'rgba(234,248,255,.65)', marginBottom: 8 }}>Risk by type · shorter bars are better</div>
+      <div style={{ display: 'grid', gap: 10 }}>
+        {RISK_AXES.map((a) => {
+          const val = Math.round(risk[a]);
+          const extra = hidden?.[a] ?? 0;
+          const b = BAND[riskBand(val + extra)];
+          return (
+            <div key={a} title={AXIS_LABELS[a]}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontSize: 15, fontWeight: 600, color: '#F3F7FA' }}>{RISK_PLAIN[a].name} <span style={{ fontSize: 13, fontWeight: 500, color: 'rgba(234,248,255,.6)' }}>· {RISK_PLAIN[a].hint}</span></span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: b.color, whiteSpace: 'nowrap' }}>{b.word}{extra ? <span style={{ color: 'var(--lilac-core)' }}> (+{extra} hidden)</span> : null}</span>
+              </div>
+              <div style={{ position: 'relative', height: 8, borderRadius: 99, background: 'rgba(234,248,255,.08)', marginTop: 5, overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, val)}%`, background: b.color, borderRadius: 99, boxShadow: `0 0 10px ${b.color}` }} />
+                {extra > 0 && <div style={{ position: 'absolute', left: `${Math.min(100, val)}%`, top: 0, bottom: 0, width: `${Math.min(100 - val, extra)}%`, background: 'repeating-linear-gradient(45deg, #B9A3FF 0 4px, rgba(185,163,255,.35) 4px 8px)' }} />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
