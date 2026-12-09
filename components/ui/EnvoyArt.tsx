@@ -1,6 +1,6 @@
 'use client';
-// Envoy portraits: sleek alien creatures with bioluminescent markings, in the same night-glow style as the vistas.
-// All share a 260×290 frame. Original designs; each keeps the animal named in its description.
+// Envoy portraits: each envoy's imagined form (astrolabe keeper, glass seer, diver, mech-botanist, clockwork appraiser,
+// shadow broker…) blended with the animal it stands for. All share a 260×290 frame.
 import type * as React from 'react';
 import type { Envoy } from '@/engine/types';
 
@@ -9,18 +9,17 @@ type P = { envoy: Envoy; charging: boolean };
 const MIRROR = 'matrix(-1 0 0 1 260 0)';
 const BOTH = [-1, 1] as const;
 const mir = (s: number) => (s > 0 ? MIRROR : undefined);
+const rad = (a: number) => (a * Math.PI) / 180;
 
 function star(x: number, y: number, s: number) {
   return `M${x},${y - s} Q${x},${y} ${x + s},${y} Q${x},${y} ${x},${y + s} Q${x},${y} ${x - s},${y} Q${x},${y} ${x},${y - s} Z`;
 }
 
-/** Almond eyes with a luminous iris, round pupil and a glint. Outer corners lifted. */
+/** Almond eyes with a luminous iris, round pupil and a glint. */
 function Eyes({ uid, x = 130, y, gap, w, h, tilt = 10, iris, glow }: { uid: string; x?: number; y: number; gap: number; w: number; h: number; tilt?: number; iris: string; glow: string }) {
   return (
     <g>
-      <defs>
-        <radialGradient id={`eye-${uid}`} cx="50%" cy="50%" r="60%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".35" stopColor={iris} /><stop offset="1" stopColor="#140E3A" /></radialGradient>
-      </defs>
+      <defs><radialGradient id={`eye-${uid}`} cx="50%" cy="50%" r="60%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".35" stopColor={iris} /><stop offset="1" stopColor="#140E3A" /></radialGradient></defs>
       <g className="fig-blink">
         {BOTH.map((s) => {
           const cx = x + s * gap;
@@ -37,313 +36,420 @@ function Eyes({ uid, x = 130, y, gap, w, h, tilt = 10, iris, glow }: { uid: stri
   );
 }
 
-/** Glowing freckle dots, the signature bioluminescent markings. */
+/** Big round eyes (owl, loupes) with a ring, iris, pupil and glint. */
+function RoundEye({ uid, cx, cy, r, iris, ring, glow, ringW = 2.5 }: { uid: string; cx: number; cy: number; r: number; iris: string; ring: string; glow: string; ringW?: number }) {
+  return (
+    <g>
+      <defs><radialGradient id={`reye-${uid}`} cx="50%" cy="50%" r="55%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".45" stopColor={iris} /><stop offset="1" stopColor="#1A1030" /></radialGradient></defs>
+      <circle cx={cx} cy={cy} r={r + ringW} fill="none" stroke={ring} strokeWidth={ringW} />
+      <circle cx={cx} cy={cy} r={r} fill={`url(#reye-${uid})`} filter={glow} />
+      <circle cx={cx} cy={cy} r={r * 0.46} fill="#06041A" />
+      <circle cx={cx - r * 0.26} cy={cy - r * 0.3} r={r * 0.17} fill="#fff" />
+    </g>
+  );
+}
+
 function Dots({ pts, c, r = 1.8, glow }: { pts: [number, number][]; c: string; r?: number; glow: string }) {
   return <g filter={glow}>{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={c} className="fig-twinkle" style={{ animationDelay: `${(i % 7) * 0.35}s`, animationDuration: '3.2s' }} />)}</g>;
 }
-const sym = (pts: [number, number][]): [number, number][] => [...pts, ...pts.map(([x, y]) => [260 - x, y] as [number, number])];
-const line = (x0: number, y0: number, x1: number, y1: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => [x0 + ((x1 - x0) * i) / (n - 1), y0 + ((y1 - y0) * i) / (n - 1)]);
 
 function Sparkles({ c }: { c: string }) {
   const pts: [number, number, number][] = [[40, 80, 9], [220, 70, 11], [30, 190, 7], [232, 180, 8], [70, 30, 6], [195, 250, 7], [60, 250, 6], [130, 16, 8]];
   return <g>{pts.map(([x, y, s], i) => <path key={i} d={star(x, y, s)} fill={i % 2 ? '#FFF6D8' : c} className="fig-twinkle" style={{ animationDelay: `${i * 0.15}s`, animationDuration: '.9s' }} />)}</g>;
 }
 
-function Spores({ c }: { c: string }) {
-  return <>{[40, 70, 190, 215, 100, 165, 230, 26].map((x, i) => <circle key={i} cx={x} cy={256} r={i % 2 ? 1.6 : 2.4} fill={i % 3 ? c : '#9AF0FF'} className="fig-mote" style={{ animationDelay: `${i * 0.5}s`, animationDuration: `${3.6 + (i % 3) * 0.9}s` }} />)}</>;
-}
-
-function Stage({ envoy, charging, children }: P & { children: React.ReactNode }) {
+function Stage({ envoy, charging, children, motes = true }: P & { children: React.ReactNode; motes?: boolean }) {
   const c = envoy.color, id = envoy.id;
   return (
     <>
       <defs>
-        <radialGradient id={`halo-${id}`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor={c} stopOpacity=".32" /><stop offset=".55" stopColor="#3CF2D6" stopOpacity=".06" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>
-        <linearGradient id={`gilt-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF1B8" /><stop offset=".5" stopColor="#E7C178" /><stop offset="1" stopColor="#B88A3E" /></linearGradient>
-        <filter id={`glow-${id}`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        <radialGradient id={`halo-${id}`} cx="50%" cy="45%" r="50%"><stop offset="0" stopColor={c} stopOpacity=".45" /><stop offset=".55" stopColor={c} stopOpacity=".1" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>
+        <linearGradient id={`gilt-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF1B8" /><stop offset=".5" stopColor="#D9B26B" /><stop offset="1" stopColor="#8A6A2E" /></linearGradient>
+        <filter id={`glow-${id}`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        <filter id={`smoke-${id}`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
       </defs>
-      <circle cx="130" cy="150" r="128" fill={`url(#halo-${id})`} className="fig-breathe" />
-      <ellipse cx="130" cy="280" rx="70" ry="7" fill="#3CF2D6" opacity=".12" />
-      <Spores c={c} />
+      <circle cx="130" cy="130" r="125" fill={`url(#halo-${id})`} className="fig-breathe" />
+      {motes && [40, 70, 190, 215, 100, 165].map((x, i) => <circle key={i} cx={x} cy={252} r={i % 2 ? 1.6 : 2.4} fill={c} className="fig-mote" style={{ animationDelay: `${i * 0.6}s`, animationDuration: `${3.2 + (i % 3) * 0.8}s` }} />)}
       <g className="fig-bob">{children}</g>
       {charging && <Sparkles c={c} />}
     </>
   );
 }
 
-const skin = (id: string, a: string, b: string) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>;
+const grad = (id: string, a: string, b: string, c2?: string) => (
+  <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} />{c2 && <stop offset=".6" stopColor={b} />}<stop offset="1" stopColor={c2 ?? b} /></linearGradient>
+);
 
-/** The Cartographer: a tall night-owl whose folded wings carry a glowing star map, ringed by a brass orbit. */
+function scallops(x0: number, x1: number, y: number, w = 14) {
+  const n = Math.max(1, Math.floor((x1 - x0) / w));
+  return `M${x0},${y}` + ` q${w / 2},${w * 0.6} ${w},0`.repeat(n);
+}
+
+/** The Cartographer: a hooded astrolabe-keeper with an owl's face, ear tufts and a cloak of folded, star-mapped wings. */
 export function Cartographer(p: P) {
-  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
+  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`, gilt = `url(#gilt-${id})`;
+  const stars: [number, number][] = [[96, 186], [110, 214], [88, 240], [120, 262], [150, 222], [170, 190], [162, 254], [184, 240]];
   return (
     <Stage {...p}>
-      <defs>{skin('owl-b', '#2E3C92', '#0F1542')}{skin('owl-f', '#C9D6FF', '#5A6CC0')}</defs>
-      <ellipse cx="130" cy="156" rx="108" ry="22" fill="none" stroke={`url(#gilt-${id})`} strokeWidth="2.5" opacity=".5" transform="rotate(-12 130 156)" />
+      <defs>
+        {grad('carto-c', '#231C52', '#120E30', '#07061A')}
+        <linearGradient id="carto-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2C2464" /><stop offset="1" stopColor="#100C2A" /></linearGradient>
+        <radialGradient id="carto-d" cx="50%" cy="45%" r="60%"><stop offset="0" stopColor="#3A3290" /><stop offset="1" stopColor="#15113A" /></radialGradient>
+        <radialGradient id="carto-o" cx="40%" cy="35%" r="65%"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".35" stopColor={c} /><stop offset="1" stopColor="#0B0930" /></radialGradient>
+        <clipPath id="carto-clip"><circle cx="130" cy="206" r="22" /></clipPath>
+      </defs>
+      <g className="fig-orbit-a">
+        <ellipse cx="130" cy="96" rx="98" ry="24" fill="none" stroke={gilt} strokeWidth="1.6" opacity=".75" />
+        {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={130 + 98 * Math.cos(rad(a))} cy={96 + 24 * Math.sin(rad(a))} r="2.4" fill="#FFF1B8" />)}
+      </g>
+      {/* cloak of folded wings */}
       {BOTH.map((s) => (
         <g key={s} transform={mir(s)}>
-          <path d="M106,104 C96,74 84,54 64,38 C76,62 86,86 96,110 Z" fill="url(#owl-b)" />
-          <path d="M100,98 C92,76 82,60 68,46" fill="none" stroke={c} strokeWidth="1.4" filter={G} opacity=".9" />
-          <path d="M94,138 C60,170 54,238 78,286 C90,246 98,196 108,160 Z" fill="#17204E" />
-          <path d="M84,186 L74,214 L86,246 L80,268 M84,186 L96,204" fill="none" stroke="#9AF0FF" strokeWidth=".9" opacity=".55" />
+          <path d="M130,118 C96,120 70,156 58,204 C48,244 46,266 40,290 L130,290 Z" fill="url(#carto-c)" stroke={c} strokeOpacity=".35" />
+          {[0, 1, 2, 3].map((r) => <path key={r} d={scallops(64 - r * 5, 128, 196 + r * 24)} fill="none" stroke="#3E3488" strokeWidth="1.3" />)}
+          <path d="M40,290 q6,-10 12,0 q6,-10 12,0 q6,-10 12,0" fill="none" stroke={c} strokeOpacity=".5" />
         </g>
       ))}
-      <Dots pts={sym([[84, 186], [74, 214], [86, 246], [80, 268], [96, 204]])} c="#BFF6FF" r={2} glow={G} />
-      <path d="M130,88 C170,88 188,130 184,182 C180,236 158,266 130,274 C102,266 80,236 76,182 C72,130 90,88 130,88 Z" fill="url(#owl-b)" />
-      {[[22, 196], [18, 214], [14, 232], [9, 250]].map(([w, y]) => <path key={y} d={`M${130 - w},${y} L130,${y + 7} L${130 + w},${y}`} fill="none" stroke={c} strokeWidth="1.5" opacity=".75" filter={G} />)}
-      <path d="M130,100 C150,88 178,98 178,128 C178,158 152,178 130,186 C108,178 82,158 82,128 C82,98 110,88 130,100 Z" fill="url(#owl-f)" opacity=".92" />
-      <path d="M130,100 C150,88 178,98 178,128 C178,158 152,178 130,186 C108,178 82,158 82,128 C82,98 110,88 130,100 Z" fill="none" stroke="#9AF0FF" strokeWidth="1.4" opacity=".8" filter={G} />
-      <path d="M130,104 L130,148" stroke="#5A6CC0" strokeWidth="2" />
-      <Eyes uid="owl" y={130} gap={24} w={15} h={11} tilt={8} iris="#FFC24A" glow={G} />
-      <Dots pts={sym([[100, 150], [106, 155], [113, 158]])} c="#3CF2D6" r={1.5} glow={G} />
-      <path d="M126,150 L134,150 L130,166 Z" fill={`url(#gilt-${id})`} />
-      <path d={star(130, 82, 6)} fill="#FFE9A8" className="fig-twinkle" filter={G} />
-      {BOTH.map((s) => <path key={s} d={`M${130 + s * 14 - 6},272 l3,8 3,-6 3,6 3,-8`} fill="none" stroke={`url(#gilt-${id})`} strokeWidth="2" />)}
+      <polyline points={stars.map((q) => q.join(',')).join(' ')} fill="none" stroke={c} strokeOpacity=".45" strokeWidth="1" />
+      {stars.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2.2 : 1.4} fill="#EAF8FF" className="fig-twinkle" style={{ animationDelay: `${i * 0.37}s` }} />)}
+      <path d="M92,152 C108,172 152,172 168,152" fill="none" stroke={gilt} strokeWidth="2.4" />
+      {/* hood with owl ear-tufts */}
+      {BOTH.map((s) => (
+        <g key={s} transform={mir(s)}>
+          <path d="M94,62 C86,42 80,26 66,12 C88,18 104,34 112,50 Z" fill="url(#carto-h)" stroke={c} strokeOpacity=".55" />
+          <path d="M92,52 C86,38 80,28 72,20" fill="none" stroke={gilt} strokeWidth="1.2" />
+        </g>
+      ))}
+      <path d="M130,30 C93,30 74,64 77,104 C79,132 99,150 130,156 C161,150 181,132 183,104 C186,64 167,30 130,30 Z" fill="url(#carto-h)" stroke={c} strokeOpacity=".55" strokeWidth="1.2" />
+      <path d="M130,30 C122,18 120,10 130,4 C140,10 138,18 130,30 Z" fill={gilt} />
+      {/* owl facial disc */}
+      <path d="M130,64 C148,52 174,62 174,94 C174,122 152,138 130,146 C108,138 86,122 86,94 C86,62 112,52 130,64 Z" fill="url(#carto-d)" stroke={gilt} strokeWidth="1.2" />
+      <polygon points="130,62 134,69 130,76 126,69" fill={c} filter={G} className="fig-twinkle" />
+      <g className="fig-blink">
+        <RoundEye uid="carto-l" cx={114} cy={96} r={11} iris="#FFC24A" ring={gilt} glow={G} />
+        <RoundEye uid="carto-r" cx={146} cy={96} r={11} iris="#FFC24A" ring={gilt} glow={G} />
+      </g>
+      <path d="M126,112 L134,112 L130,124 Z" fill={gilt} />
+      {/* talons cradling the world-orb */}
+      <circle cx="130" cy="206" r="22" fill="url(#carto-o)" filter={G} />
+      <g clipPath="url(#carto-clip)">
+        <g className="fig-meridians">
+          {[-30, -15, 0, 15, 30, 45].map((dx) => <ellipse key={dx} cx={130 + dx} cy="206" rx="9" ry="22" fill="none" stroke="#fff" strokeOpacity=".3" />)}
+          <path d="M112,198 q6,-6 12,0 q2,8 -8,8 Z M134,210 q8,-4 14,2 q-4,8 -12,4 Z M100,214 q6,-2 8,4 l-6,2 Z" fill="#3CF2D6" opacity=".55" />
+        </g>
+      </g>
+      <path d="M100,224 C108,236 122,238 130,234 C138,238 152,236 160,224 C152,246 108,246 100,224 Z" fill="#191440" stroke={gilt} strokeWidth="1.2" />
+      {BOTH.map((s) => <path key={s} d={`M${130 + s * 22},226 l${s * 3},-8 M${130 + s * 14},232 l${s * 2},-9`} stroke={gilt} strokeWidth="1.6" strokeLinecap="round" />)}
     </Stage>
   );
 }
 
-/** The Lantern Fox: a long-eared night fox; nine fibre-fine tails end in lantern-glow tips. */
+/** The Lantern Fox: a nine-tailed fox spirit made of paper-lantern light. */
 export function LanternFox(p: P) {
-  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
+  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`, gilt = `url(#gilt-${id})`;
   return (
     <Stage {...p}>
-      <defs>{skin('fox-s', '#2E2870', '#100E34')}{skin('fox-h', '#3A3486', '#1A1648')}</defs>
       {Array.from({ length: 9 }, (_, i) => (
-        <g key={i} transform={`rotate(${-72 + i * 18} 130 250)`}>
-          <g className="fig-sway" style={{ animationDelay: `${i * 0.22}s`, transformOrigin: '130px 250px' }}>
-            <path d="M130,250 C116,214 118,170 130,128 C142,170 144,214 130,250 Z" fill="#231E5A" stroke={c} strokeOpacity=".55" strokeWidth="1" />
-            <path d="M130,246 C127,212 133,174 130,138" fill="none" stroke={c} strokeWidth="1.2" opacity=".75" filter={G} />
-            <ellipse cx="130" cy="130" rx="4.5" ry="9" fill="#FFE2B0" filter={G} className="fig-twinkle" style={{ animationDelay: `${i * 0.3}s` }} />
+        <g key={i} transform={`rotate(${-80 + i * 20} 130 220)`}>
+          <g className="fig-sway" style={{ animationDelay: `${i * 0.25}s` }}>
+            <path d="M130,220 C118,180 112,120 130,86 C148,120 142,180 130,220 Z" fill={c} opacity=".28" stroke={c} strokeOpacity=".7" />
+            {[120, 150, 180].map((y) => <path key={y} d={`M${124 + (y - 120) / 20},${y} h${12 - (y - 120) / 10}`} stroke="#FFF1B8" strokeOpacity=".5" strokeWidth="1" />)}
+            <ellipse cx="130" cy="94" rx="5" ry="7" fill="#FFF1B8" filter={G} className="fig-twinkle" style={{ animationDelay: `${i * 0.3}s` }} />
           </g>
         </g>
       ))}
-      <path d="M130,176 C158,178 178,212 174,248 C172,268 158,280 130,282 C102,280 88,268 86,248 C82,212 102,178 130,176 Z" fill="url(#fox-s)" />
-      {[214, 234].map((y, i) => <path key={y} d={`M${104 - i * 4},${y} q${26 + i * 4},14 ${52 + i * 8},0`} fill="none" stroke={c} strokeWidth="1.4" opacity=".6" filter={G} />)}
-      {BOTH.map((s) => <path key={s} d="M110,222 C110,250 108,270 106,283 L120,283 C120,266 122,246 122,224 Z" fill="url(#fox-h)" transform={mir(s)} />)}
-      <Dots pts={sym([[113, 280], [116, 250]])} c={c} glow={G} />
-      <path d="M112,168 C112,190 118,204 130,212 C142,204 148,190 148,168 Z" fill="url(#fox-s)" />
+      <path d="M96,284 C92,236 104,198 130,192 C156,198 168,236 164,284 Z" fill="#3A1E14" stroke={c} strokeOpacity=".6" />
+      <path d="M112,284 C110,246 118,214 130,210 C142,214 150,246 148,284 Z" fill="#FFE2C0" opacity=".85" />
       {BOTH.map((s) => (
         <g key={s} transform={mir(s)}>
-          <path d="M98,120 C84,100 78,74 82,46 C102,58 118,84 122,108 Z" fill="url(#fox-h)" />
-          <path d="M97,112 C88,96 84,76 86,56 C100,68 110,86 114,104 Z" fill={c} opacity=".16" />
-          <path d="M96,108 C90,92 87,76 87,60 M90,84 l-5,-4 M93,96 l5,-5" fill="none" stroke={c} strokeWidth="1.2" filter={G} />
+          <path d="M92,118 L100,62 L120,104 Z" fill="#C2622A" stroke={c} strokeWidth="1.2" />
+          <path d="M98,76 L102,100 L112,104 Z" fill="#FFE2C0" opacity=".7" />
         </g>
       ))}
-      <path d="M130,96 C156,96 172,112 182,144 C170,148 158,160 130,198 C102,160 90,148 78,144 C88,112 104,96 130,96 Z" fill="url(#fox-h)" />
-      <path d="M130,104 L130,160" stroke={c} strokeWidth="1" opacity=".45" filter={G} />
-      <Dots pts={sym([...line(112, 110, 124, 158, 5), [100, 150], [106, 158]])} c={c} r={1.6} glow={G} />
-      <Eyes uid="fox" y={136} gap={22} w={13} h={9} tilt={14} iris="#FFB067" glow={G} />
-      <ellipse cx="130" cy="188" rx="5" ry="3.5" fill="#06041A" />
-      <circle cx="128" cy="187" r="1.2" fill={c} />
+      <path d="M88,124 C90,98 110,92 130,92 C150,92 170,98 172,124 C170,150 150,172 130,196 C110,172 90,150 88,124 Z" fill="#D9782E" stroke={c} strokeWidth="1.4" />
+      <path d="M104,150 C114,160 122,176 130,196 C138,176 146,160 156,150 C146,156 138,158 130,158 C122,158 114,156 104,150 Z" fill="#FFF0DC" />
+      <path d="M120,106 l10,-8 l10,8" stroke="#FFF1B8" strokeWidth="1.4" fill="none" opacity=".85" filter={G} />
+      <Eyes uid="fox" y={130} gap={22} w={12} h={9} tilt={12} iris="#FFD08A" glow={G} />
+      <Dots pts={[[104, 142], [108, 148], [156, 142], [152, 148]]} c="#FFF1B8" r={1.4} glow={G} />
+      <ellipse cx="130" cy="192" rx="5" ry="4" fill="#1A0A0C" />
+      <path d="M184,170 V196" stroke={gilt} strokeWidth="1.4" />
+      <g className="fig-sway" style={{ transformOrigin: '184px 170px', animationDuration: '2.8s' }}>
+        <g filter={G}>
+          <ellipse cx="184" cy="216" rx="17" ry="21" fill={c} opacity=".85" />
+          {[-10, 0, 10].map((dx) => <path key={dx} d={`M${184 + dx},196 q${dx * 0.5},20 0,40`} stroke="#8A3A12" strokeOpacity=".6" fill="none" />)}
+          <rect x="176" y="193" width="16" height="4" fill="#8A3A12" /><rect x="176" y="236" width="16" height="4" fill="#8A3A12" />
+        </g>
+      </g>
     </Stage>
   );
 }
 
-/** The Glass Oracle: a long-eared hare whose ears are glassy membranes veined with light; a smoky sphere floats before it. */
+/** The Glass Oracle: a liquid-glass seer with long glass hare ears, cradling a smoke-filled sphere. */
 export function GlassOracle(p: P) {
   const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
   return (
     <Stage {...p}>
       <defs>
-        {skin('hare-s', '#25337E', '#0E1440')}
-        <radialGradient id="hare-orb" cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".4" stopColor={c} /><stop offset="1" stopColor="#1E1460" /></radialGradient>
+        <linearGradient id="glass-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".5" /><stop offset=".3" stopColor={c} stopOpacity=".35" /><stop offset=".7" stopColor="#3CF2D6" stopOpacity=".18" /><stop offset="1" stopColor="#FF8AD0" stopOpacity=".3" /></linearGradient>
       </defs>
-      <g className="fig-sway" style={{ transformOrigin: '130px 112px', animationDuration: '3.4s' }}>
+      <g className="fig-orbit-a">
+        {[0, 60, 120, 180, 240, 300].map((a, i) => <polygon key={a} points="0,-9 5,0 0,9 -5,0" transform={`translate(${130 + 104 * Math.cos(rad(a))} ${96 + 26 * Math.sin(rad(a))})`} fill={['#FF8AD0', '#3CF2D6', '#FFD36B', c, '#9AF0FF', '#FFFFFF'][i]} opacity=".85" />)}
+      </g>
+      {/* glass hare ears */}
+      <g className="fig-sway" style={{ transformOrigin: '130px 60px', animationDuration: '3.4s' }}>
         {BOTH.map((s) => (
           <g key={s} transform={mir(s)}>
-            <path d="M112,112 C96,72 92,32 102,6 C118,30 124,70 122,106 Z" fill={c} fillOpacity=".22" stroke={c} strokeOpacity=".75" strokeWidth="1.2" filter={G} />
-            <path d="M108,102 C102,72 100,46 103,20 M104,62 l-6,-8 M105,78 l7,-8 M103,44 l6,-7 M106,90 l-7,-6" fill="none" stroke="#E4DAFF" strokeWidth="1.1" filter={G} />
+            <path d="M118,60 C102,42 96,16 104,2 C122,10 130,36 128,58 Z" fill="url(#glass-g)" stroke="#FFFFFF" strokeOpacity=".7" strokeWidth="1.3" />
+            <path d="M120,54 C112,38 108,22 108,10 M110,30 l-5,-4 M113,42 l6,-5" fill="none" stroke={c} strokeWidth="1.1" filter={G} />
           </g>
         ))}
       </g>
-      <path d="M130,170 C156,172 170,206 168,240 C166,266 152,280 130,282 C108,280 94,266 92,240 C90,206 104,172 130,170 Z" fill="url(#hare-s)" />
-      {BOTH.map((s) => <path key={s} d="M150,244 c10,-14 -4,-28 -16,-16" fill="none" stroke={c} strokeWidth="1.4" opacity=".7" filter={G} transform={mir(s)} />)}
-      <path d="M130,98 C156,98 170,118 168,140 C166,162 148,184 130,190 C112,184 94,162 92,140 C90,118 104,98 130,98 Z" fill="url(#hare-s)" />
-      <Dots pts={[...sym([[104, 152], [108, 158], [114, 162], [104, 124], [110, 118]]), [130, 108], [124, 114], [136, 114]]} c="#E4DAFF" r={1.5} glow={G} />
-      <Eyes uid="hare" y={138} gap={22} w={13} h={10} tilt={6} iris={c} glow={G} />
-      <ellipse cx="130" cy="176" rx="4" ry="3" fill="#06041A" />
-      {BOTH.map((s) => <path key={s} d="M114,178 q-22,-2 -36,8 M114,182 q-18,4 -28,14" fill="none" stroke={c} strokeWidth=".9" opacity=".6" filter={G} transform={mir(s)} />)}
-      <circle cx="130" cy="236" r="21" fill="url(#hare-orb)" filter={G} />
-      {[0, 1, 2].map((i) => <circle key={i} cx={124 + i * 6} cy={238 - (i % 2) * 6} r={6} fill="#fff" opacity=".35" className="fig-swirl" style={{ animationDelay: `${i * 0.7}s` }} />)}
-      {BOTH.map((s) => <ellipse key={s} cx={130 + s * 22} cy="250" rx="7" ry="10" fill="#1C2766" />)}
+      <path d="M130,112 C96,120 80,172 70,230 C64,262 62,276 58,290 L202,290 C198,276 196,262 190,230 C180,172 164,120 130,112 Z" fill="url(#glass-g)" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="1.4" />
+      <path d="M104,144 C96,192 92,240 90,290 M156,144 C164,192 168,240 170,290" stroke="#FFFFFF" strokeOpacity=".3" fill="none" />
+      <path d="M118,128 C112,172 112,230 116,290" stroke={c} strokeOpacity=".5" strokeWidth="3" fill="none" />
+      <ellipse cx="130" cy="84" rx="30" ry="36" fill="url(#glass-g)" stroke="#FFFFFF" strokeOpacity=".7" strokeWidth="1.4" />
+      <path d="M112,64 C118,54 132,52 140,56" stroke="#FFFFFF" strokeOpacity=".85" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <ellipse cx="130" cy="96" rx="16" ry="18" fill={c} opacity=".16" />
+      <Eyes uid="hare" y={86} gap={13} w={8} h={6} tilt={4} iris={c} glow={G} />
+      <path d="M126,100 h8 l-4,5 Z" fill="#FF8AD0" opacity=".85" />
+      {BOTH.map((s) => <path key={s} d="M120,104 q-16,-2 -28,4 M120,108 q-14,2 -24,10" fill="none" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth=".9" transform={mir(s)} />)}
+      <path d="M98,212 C108,228 152,228 162,212" stroke="#FFFFFF" strokeOpacity=".7" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <circle cx="130" cy="190" r="28" fill="#0E0A2A" stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="1.6" />
+      <g filter={`url(#smoke-${id})`}>
+        {[0, 1, 2, 3].map((i) => <circle key={i} cx={122 + (i % 2) * 14} cy={184 + Math.floor(i / 2) * 12} r={9} fill={i % 2 ? c : '#9AF0FF'} opacity=".75" className="fig-swirl" style={{ animationDelay: `${i * 0.8}s` }} />)}
+      </g>
+      <path d="M112,176 C118,168 128,166 134,168" stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="2" fill="none" />
     </Stage>
   );
 }
 
-/** The Leviathan Pilot: a deep-sea salamander with glowing gill fronds and a finned, spotted tail. */
+/** The Leviathan Pilot: an axolotl in a brass diving helmet, gills glowing through the vents, a whale circling behind. */
 export function LeviathanPilot(p: P) {
-  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
-  const fronds: [number, number, number, number][] = [[82, 128, 42, 92], [78, 148, 30, 146], [82, 168, 44, 200]];
-  const tail = 'M116,182 C100,222 110,258 146,264 C180,268 200,244 188,220';
+  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`, gilt = `url(#gilt-${id})`;
+  const fronds: [number, number, number, number][] = [[84, 76, 44, 46], [76, 98, 30, 96], [84, 120, 44, 150]];
   return (
-    <Stage {...p}>
-      <defs>{skin('axo-h', '#17607E', '#0B2842')}</defs>
-      <path d={tail} fill="none" stroke={c} strokeOpacity=".16" strokeWidth="44" strokeLinecap="round" />
-      <path d={tail} fill="none" stroke="#0F3552" strokeWidth="28" strokeLinecap="round" />
-      <path d={tail} fill="none" stroke={c} strokeWidth="1.2" opacity=".5" strokeDasharray="2 10" filter={G} />
-      <Dots pts={[[108, 214], [114, 240], [132, 256], [156, 261], [176, 252], [186, 232]]} c={c} r={2.4} glow={G} />
+    <Stage {...p} motes={false}>
+      <g className="fig-orbit-a" opacity=".55">
+        <path d="M40,96 C60,74 110,70 150,80 C170,84 190,80 206,68 C200,84 204,96 214,104 C196,100 180,104 160,110 C120,120 70,118 40,96 Z" fill="#0B2A3A" stroke={c} strokeOpacity=".8" />
+        {[70, 90, 110, 130].map((x) => <circle key={x} cx={x} cy={98} r="1.6" fill={c} />)}
+      </g>
+      {[0, 1, 2].map((i) => <circle key={i} cx="130" cy="96" r={62 + i * 16} fill="none" stroke={c} strokeOpacity={0.25 - i * 0.06} strokeDasharray="3 7" className="fig-breathe" style={{ animationDelay: `${i * 0.5}s` }} />)}
+      <path d="M74,290 C70,230 82,170 130,160 C178,170 190,230 186,290 Z" fill="#1E3A4A" stroke={gilt} strokeWidth="1.6" />
+      {[184, 214, 244, 274].map((y) => <path key={y} d={`M${80 - (y - 184) * 0.05},${y} C110,${y + 8} 150,${y + 8} ${180 + (y - 184) * 0.05},${y}`} stroke="#0B2230" strokeWidth="3" fill="none" />)}
+      <Dots pts={[[100, 200], [160, 200], [112, 240], [148, 240], [130, 262], [96, 270], [164, 270]]} c={c} r={3.4} glow={G} />
+      <path d="M88,180 C70,160 74,130 90,116 M172,180 C190,160 186,130 170,116" stroke="#5A4A2A" strokeWidth="7" fill="none" />
+      <path d="M88,180 C70,160 74,130 90,116 M172,180 C190,160 186,130 170,116" stroke="#D9B26B" strokeWidth="1.4" strokeDasharray="3 4" fill="none" />
+      {/* axolotl gill fronds through the helmet vents */}
       {BOTH.map((s) => (
         <g key={s} transform={mir(s)}>
           {fronds.map(([x0, y0, x1, y1], i) => {
             const a = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
             return (
               <g key={i} className="fig-sway" style={{ transformOrigin: `${x0}px ${y0}px`, animationDelay: `${i * 0.4}s`, animationDuration: '3s' }}>
-                <path d={`M${x0},${y0} L${x1},${y1}`} stroke="#0F3552" strokeWidth="4" strokeLinecap="round" />
-                {[0.3, 0.5, 0.7, 0.9].map((t) => {
-                  const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-                  return <ellipse key={t} cx={x} cy={y} rx="2" ry="7" fill={c} opacity=".55" transform={`rotate(${a} ${x} ${y})`} filter={G} />;
-                })}
-                <circle cx={x1} cy={y1} r="3" fill="#BFFFF4" filter={G} className="fig-twinkle" />
+                <path d={`M${x0},${y0} L${x1},${y1}`} stroke="#C2457E" strokeWidth="4" strokeLinecap="round" />
+                {[0.35, 0.55, 0.75, 0.95].map((t) => { const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; return <ellipse key={t} cx={x} cy={y} rx="2.2" ry="7" fill="#FF8AD0" opacity=".85" transform={`rotate(${a} ${x} ${y})`} />; })}
+                <circle cx={x1} cy={y1} r="3" fill={c} filter={G} className="fig-twinkle" />
               </g>
             );
           })}
         </g>
       ))}
-      <path d="M130,104 C168,104 186,124 184,148 C182,172 160,188 130,190 C100,188 78,172 76,148 C74,124 92,104 130,104 Z" fill="url(#axo-h)" />
-      <Dots pts={sym([[104, 118], [112, 112], [96, 128], [108, 166], [100, 158]])} c={c} r={1.7} glow={G} />
-      <path d="M130,110 L130,130" stroke={c} strokeWidth="1" opacity=".5" filter={G} />
-      <Eyes uid="axo" y={140} gap={32} w={10} h={8} tilt={4} iris={c} glow={G} />
-      <path d="M114,168 q16,7 32,0" fill="none" stroke="#051426" strokeWidth="2" strokeLinecap="round" />
-      {[[56, 70, 5], [206, 110, 4], [196, 76, 3], [70, 46, 3]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="none" stroke="#AEF6FF" strokeOpacity=".6" className="fig-twinkle" style={{ animationDelay: `${i * 0.6}s` }} />)}
+      <circle cx="130" cy="98" r="58" fill={gilt} />
+      <circle cx="130" cy="98" r="52" fill="#3A2E14" />
+      {BOTH.map((s) => [80, 98, 116].map((y) => <rect key={`${s}${y}`} x={s < 0 ? 76 : 178} y={y - 3} width="6" height="6" rx="1" fill="#1A1408" />))}
+      <circle cx="130" cy="98" r="36" fill="#03141C" stroke={gilt} strokeWidth="6" />
+      {/* the axolotl pilot inside */}
+      <circle cx="130" cy="102" r="29" fill="#F38BBE" />
+      <path d="M102,98 C108,80 152,80 158,98" fill="#FFB3D6" opacity=".6" />
+      <g className="fig-blink">
+        {BOTH.map((s) => <g key={s}><circle cx={130 + s * 15} cy="98" r="5" fill="#140A20" /><circle cx={130 + s * 15 - 1.6} cy="96.4" r="1.7" fill="#fff" /></g>)}
+      </g>
+      {BOTH.map((s) => <ellipse key={s} cx={130 + s * 21} cy="108" rx="5" ry="2.6" fill="#FF5FA2" opacity=".5" />)}
+      <path d="M116,110 q14,9 28,0" fill="none" stroke="#5A1A3A" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="130" cy="98" r="30" fill={c} opacity=".12" />
+      <path d="M108,80 C116,74 126,72 134,74" stroke="#FFFFFF" strokeOpacity=".6" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <circle key={a} cx={130 + 44 * Math.cos(rad(a))} cy={98 + 44 * Math.sin(rad(a))} r="3" fill="#FFF1B8" />)}
+      <rect x="118" y="38" width="24" height="8" rx="3" fill={gilt} />
+      {[110, 150, 132, 96, 168].map((x, i) => <circle key={i} cx={x} cy={240} r={3 + (i % 3)} fill="none" stroke={c} strokeOpacity=".8" className="fig-mote" style={{ animationDelay: `${i * 0.7}s` }} />)}
     </Stage>
   );
 }
 
-/** The Ironbloom: an armour-plated grazer whose shell has become a garden of glowing fronds and caps. */
+/** The Ironbloom: a mech-botanist in a hedgehog helm of steel quills, armour overgrown with glowing flora. */
 export function Ironbloom(p: P) {
   const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
-  const flora: [number, number, 'curl' | 'cap'][] = [[64, 176, 'curl'], [80, 142, 'cap'], [104, 116, 'curl'], [130, 106, 'cap'], [156, 116, 'curl'], [180, 142, 'cap'], [196, 176, 'curl'], [92, 128, 'cap'], [168, 128, 'cap']];
+  const flower = (x: number, y: number, s: number, col: string, k: number) => (
+    <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${s})`} filter={G}>
+      {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="0" cy="-6" rx="3.4" ry="6" fill={col} transform={`rotate(${a})`} opacity=".9" />)}
+      <circle r="3" fill="#FFF1B8" className="fig-twinkle" style={{ animationDelay: `${k * 0.4}s` }} />
+    </g>
+  );
+  const quills = Array.from({ length: 17 }, (_, i) => {
+    const a = rad(186 + i * 10.5);
+    const pt = (r: number, t: number) => `${(130 + r * Math.cos(t)).toFixed(1)},${(104 + r * Math.sin(t)).toFixed(1)}`;
+    return { d: `M${pt(40, a - 0.09)} L${pt(68 + (i % 2) * 6, a)} L${pt(40, a + 0.09)} Z`, tip: [130 + (68 + (i % 2) * 6) * Math.cos(a), 104 + (68 + (i % 2) * 6) * Math.sin(a)] as [number, number] };
+  });
   return (
     <Stage {...p}>
-      <defs>{skin('irn-p', '#34465A', '#141C26')}{skin('irn-s', '#3A5060', '#16222C')}</defs>
-      <path d="M50,228 C46,150 92,108 130,108 C168,108 214,150 210,228 Z" fill="url(#irn-p)" />
-      {[0, 1, 2].map((k) => <path key={k} d={`M${60 + k * 18},224 C${58 + k * 18},${162 + k * 14} ${98 + k * 8},${122 + k * 14} 130,${120 + k * 14} C${162 - k * 8},${122 + k * 14} ${202 - k * 18},${162 + k * 14} ${200 - k * 18},224`} fill="none" stroke={c} strokeOpacity=".35" strokeWidth="1.4" filter={G} />)}
-      {flora.map(([x, y, kind], i) => (
-        <g key={i} className="fig-sway" style={{ transformOrigin: `${x}px ${y}px`, animationDelay: `${i * 0.3}s`, animationDuration: '3.8s' }}>
-          {kind === 'curl'
-            ? <path d={`M${x},${y} q-2,-14 6,-20 q8,-4 6,6 q-2,6 -6,2`} fill="none" stroke={c} strokeWidth="2" filter={G} />
-            : <><path d={`M${x},${y} v-10`} stroke="#C9F7D0" strokeWidth="1.6" /><path d={`M${x - 7},${y - 10} q7,-11 14,0 Z`} fill="#9AF0FF" filter={G} className="fig-twinkle" style={{ animationDelay: `${i * 0.4}s` }} /></>}
-        </g>
-      ))}
-      {BOTH.map((s) => <path key={s} d="M92,236 L90,276 L108,276 L110,238 Z" fill="url(#irn-s)" transform={mir(s)} />)}
-      <Dots pts={sym([[94, 276], [99, 278], [104, 276]])} c={c} r={1.4} glow={G} />
-      <path d="M130,150 C156,150 168,170 164,196 C160,222 146,240 130,248 C114,240 100,222 96,196 C92,170 104,150 130,150 Z" fill="url(#irn-s)" />
-      {[[20, 164], [16, 178]].map(([w, y]) => <path key={y} d={`M${130 - w},${y} L130,${y + 8} L${130 + w},${y}`} fill="none" stroke={c} strokeWidth="1.3" opacity=".6" filter={G} />)}
-      <Eyes uid="irn" y={196} gap={21} w={11} h={8} tilt={10} iris={c} glow={G} />
-      <Dots pts={sym([[118, 216], [122, 226], [126, 234]])} c={c} r={1.5} glow={G} />
-      <ellipse cx="130" cy="244" rx="6" ry="4" fill={c} filter={G} opacity=".9" />
+      <path d="M70,290 L78,196 L100,166 L160,166 L182,196 L190,290 Z" fill="#2E3A44" stroke="#9AA8B4" strokeWidth="1.4" />
+      <path d="M100,166 L130,190 L160,166 M130,190 V290 M78,226 H182 M84,258 H176" stroke="#5A6A78" strokeWidth="2" fill="none" />
+      <path d="M60,178 L98,170 L96,208 L64,214 Z M200,178 L162,170 L164,208 L196,214 Z" fill="#3A4652" stroke="#9AA8B4" />
+      <circle cx="130" cy="214" r="10" fill={c} filter={G} className="fig-twinkle" />
+      <path d="M84,290 C70,240 110,226 92,190 C80,168 96,150 100,140" stroke="#2F7A3A" strokeWidth="4" fill="none" />
+      <path d="M178,290 C190,250 152,232 170,196 C184,170 166,152 160,142" stroke="#2F7A3A" strokeWidth="4" fill="none" />
+      {[[92, 250], [104, 200], [170, 240], [164, 186]].map(([x, y], i) => <path key={i} d={`M${x},${y} q${i % 2 ? 12 : -12},-6 ${i % 2 ? 16 : -16},4 q${i % 2 ? -8 : 8},6 ${i % 2 ? -16 : 16},-4`} fill="#3FA04A" />)}
+      {/* hedgehog quills */}
+      {quills.map((q, i) => <path key={i} d={q.d} fill="#6E7C88" stroke="#B4C2CC" strokeWidth=".6" />)}
+      <Dots pts={quills.filter((_, i) => i % 2).map((q) => q.tip)} c={c} r={1.8} glow={G} />
+      {flower(84, 70, 0.9, '#FF8AD0', 0)}{flower(118, 44, 1, c, 1)}{flower(158, 48, 0.9, '#FFD36B', 2)}{flower(184, 84, 0.85, '#9AF0FF', 3)}
+      {/* helm with a pointed snout */}
+      <path d="M88,104 C88,74 106,56 130,56 C154,56 172,74 172,104 C172,128 152,150 130,172 C108,150 88,128 88,104 Z" fill="#36444F" stroke="#B4C2CC" strokeWidth="1.6" />
+      <path d="M130,58 V84 M100,70 L112,84 M160,70 L148,84" stroke="#5A6A78" strokeWidth="2" />
+      <path d="M98,96 C110,88 150,88 162,96 L156,114 C144,108 116,108 104,114 Z" fill="#03100A" />
+      <Eyes uid="irn" y={102} gap={17} w={9} h={7} tilt={8} iris={c} glow={G} />
+      <path d="M118,128 L130,150 L142,128" stroke="#5A6A78" strokeWidth="1.6" fill="none" />
+      <ellipse cx="130" cy="164" rx="6" ry="4.5" fill={c} filter={G} />
+      {flower(96, 150, 0.9, c, 4)}{flower(176, 262, 1, '#9AF0FF', 5)}{flower(92, 236, 0.9, '#FF8AD0', 6)}
     </Stage>
   );
 }
 
-/** The Assayer: a slender ring-tailed appraiser with a natural crystal lens grown over one eye. */
+/** The Assayer: a clockwork raccoon appraiser with jeweller's loupes in its mask and a ringed brass tail. */
 export function Assayer(p: P) {
-  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
-  const tail = 'M150,264 C210,262 228,200 208,160 C194,134 166,140 174,162';
+  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`, gilt = `url(#gilt-${id})`;
+  const gear = (x: number, y: number, r: number, k: number, rev = false) => (
+    <g key={`${x}${y}`} className="fig-gear" style={{ transformOrigin: `${x}px ${y}px`, animationDirection: rev ? 'reverse' : undefined, animationDuration: `${6 + k * 2}s` }}>
+      <circle cx={x} cy={y} r={r} fill="none" stroke={gilt} strokeWidth={r * 0.35} strokeDasharray={`${r * 0.4} ${r * 0.3}`} />
+      <circle cx={x} cy={y} r={r * 0.62} fill="#2A1E0E" stroke={gilt} strokeWidth="1.4" />
+      <circle cx={x} cy={y} r={r * 0.18} fill={gilt} />
+    </g>
+  );
+  const tail = Array.from({ length: 10 }, (_, i) => {
+    const t = i / 9, u = 1 - t;
+    const x = u * u * 150 + 2 * u * t * 238 + t * t * 212, y = u * u * 276 + 2 * u * t * 250 + t * t * 160;
+    return { x, y, r: 13 - t * 6, dark: i % 2 === 1 };
+  });
   return (
     <Stage {...p}>
-      <defs>{skin('lem-s', '#2C3262', '#121430')}{skin('lem-h', '#363E78', '#181B44')}</defs>
-      <path d={tail} fill="none" stroke="#1B1F48" strokeWidth="18" strokeLinecap="round" />
-      <path d={tail} fill="none" stroke={c} strokeWidth="18" strokeDasharray="7 13" opacity=".4" filter={G} />
-      <path d="M130,176 C156,178 172,210 168,244 C166,268 152,280 130,282 C108,280 94,268 92,244 C88,210 104,178 130,176 Z" fill="url(#lem-s)" />
-      <path d="M130,182 L130,272" stroke={c} strokeWidth="1" opacity=".35" filter={G} />
-      <g filter={G}>
-        <path d="M118,232 l12,-14 l12,14 l-12,20 Z" fill="#7FE6FF" opacity=".9" />
-        <path d="M118,232 h24 M130,218 v34" stroke="#fff" strokeOpacity=".6" strokeWidth=".8" />
+      {tail.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.dark ? '#2A1E0E' : gilt} stroke="#8A6A2E" strokeWidth=".8" />)}
+      <circle cx={tail[9].x} cy={tail[9].y} r="3" fill={c} filter={G} className="fig-twinkle" />
+      <path d="M76,290 C74,230 86,178 130,168 C174,178 186,230 184,290 Z" fill="#2A2034" stroke={gilt} strokeWidth="1.4" />
+      <path d="M130,168 L112,214 L130,290 L148,214 Z" fill="#14101C" />
+      <circle cx="130" cy="226" r="34" fill="#120C08" stroke={gilt} strokeWidth="2" />
+      {gear(120, 218, 16, 0)}{gear(144, 236, 11, 1, true)}{gear(124, 246, 8, 2, true)}
+      <g className="fig-pendulum" style={{ transformOrigin: '130px 262px' }}>
+        <path d="M130,262 V284" stroke={gilt} strokeWidth="1.6" /><circle cx="130" cy="286" r="4.5" fill={c} />
       </g>
-      {BOTH.map((s) => <path key={s} d="M98,206 C104,224 110,234 118,236" fill="none" stroke="url(#lem-h)" strokeWidth="9" strokeLinecap="round" transform={mir(s)} />)}
+      {/* raccoon ears */}
       {BOTH.map((s) => (
         <g key={s} transform={mir(s)}>
-          <path d="M96,122 C78,98 76,70 88,56 C104,66 114,90 114,112 Z" fill="url(#lem-h)" />
-          <path d="M93,110 C84,94 84,76 89,66" fill="none" stroke={c} strokeWidth="1.2" filter={G} />
+          <path d="M90,84 C80,60 86,40 100,34 C112,44 116,62 114,78 Z" fill="#3A2C18" stroke={gilt} strokeWidth="1.6" />
+          <path d="M95,76 C89,60 92,48 100,42 C106,50 108,62 106,72 Z" fill="#120C08" />
         </g>
       ))}
-      <path d="M130,98 C162,98 178,118 176,142 C174,166 152,188 130,194 C108,188 86,166 84,142 C82,118 98,98 130,98 Z" fill="url(#lem-h)" />
-      <path d="M86,136 C98,122 116,126 130,136 C144,126 162,122 174,136 C164,152 146,152 130,146 C114,152 96,152 86,136 Z" fill="#0A0B22" opacity=".75" />
-      <Dots pts={sym([[90, 132], [96, 126], [104, 123], [96, 148], [104, 152]])} c={c} r={1.7} glow={G} />
-      <Eyes uid="lem" y={138} gap={24} w={13} h={10} tilt={6} iris="#9AF0FF" glow={G} />
-      <path d="M154,120 L169,129 L169,147 L154,156 L139,147 L139,129 Z" fill="#CFF4FF" fillOpacity=".16" stroke={`url(#gilt-${id})`} strokeWidth="2" filter={G} />
-      <ellipse cx="130" cy="180" rx="5" ry="3.5" fill="#06041A" />
-      <Dots pts={[[130, 108], [130, 116], [130, 124]]} c={c} r={1.4} glow={G} />
+      {/* brass raccoon head */}
+      <path d="M84,104 C84,70 106,52 130,52 C154,52 176,70 176,104 C176,128 158,150 130,162 C102,150 84,128 84,104 Z" fill="#3A2C18" stroke={gilt} strokeWidth="2" />
+      {[72, 86].map((y) => <path key={y} d={`M${100 - (y - 72) * 0.4},${y} H${160 + (y - 72) * 0.4}`} stroke="#5A4626" strokeWidth="1" />)}
+      <path d="M84,100 C96,84 116,88 130,98 C144,88 164,84 176,100 C166,120 146,120 130,112 C114,120 94,120 84,100 Z" fill="#120C08" />
+      {BOTH.map((s) => <path key={s} d="M96,82 q14,-8 26,0" fill="none" stroke="#FFF1B8" strokeWidth="2.6" strokeLinecap="round" opacity=".85" transform={mir(s)} />)}
+      <path d="M108,132 C116,152 144,152 152,132 C142,124 118,124 108,132 Z" fill="#C9A86A" />
+      <ellipse cx="130" cy="132" rx="6" ry="4" fill="#120C08" />
+      <path d="M124,142 q6,4 12,0" stroke="#5A4626" strokeWidth="1.4" fill="none" />
+      {/* loupe eyes: one big, one small */}
+      <g className="fig-blink">
+        <RoundEye uid="as-l" cx={110} cy={102} r={12} iris={c} ring={gilt} glow={G} ringW={5} />
+        <RoundEye uid="as-r" cx={152} cy={104} r={7.5} iris={c} ring={gilt} glow={G} ringW={3.5} />
+      </g>
+      <path d="M93,102 H76 M152,116 C150,140 164,150 170,170" stroke={gilt} strokeWidth="1.4" fill="none" />
+      <g transform="translate(196 168)" filter={G}>
+        <polygon points="0,-12 10,-4 6,10 -6,10 -10,-4" fill={c} opacity=".9" className="fig-twinkle" />
+        <path d="M-10,-4 L10,-4 M0,-12 L-6,10 M0,-12 L6,10" stroke="#FFFFFF" strokeOpacity=".7" />
+      </g>
+      <path d="M172,196 C184,188 188,180 190,176" stroke="#2A2034" strokeWidth="10" strokeLinecap="round" fill="none" />
     </Stage>
   );
 }
 
-/** The Moth Sovereign: a great velvet moth with luminous eye-spots, light-veined wings and feathered antennae. */
+/** The Moth Sovereign: a velvet-winged moth monarch drawn to light. */
 export function MothSovereign(p: P) {
-  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
+  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`, gilt = `url(#gilt-${id})`;
   return (
-    <Stage {...p}>
-      <defs>
-        <linearGradient id="moth-w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1A1550" /><stop offset=".7" stopColor="#2E2A80" /><stop offset="1" stopColor="#4A3AA0" /></linearGradient>
-        {skin('moth-b', '#2E2870', '#141038')}
-      </defs>
-      <g className="fig-wing" style={{ transformOrigin: '130px 170px' }}>
+    <Stage {...p} motes={false}>
+      <g className="fig-wing" style={{ transformOrigin: '130px 150px' }}>
         {BOTH.map((s) => (
-          <g key={s} transform={mir(s)}>
-            <path d="M124,150 C100,90 40,62 18,92 C2,120 30,176 74,186 C100,192 118,178 124,162 Z" fill="url(#moth-w)" stroke="#9AF0FF" strokeOpacity=".3" />
-            <path d="M124,180 C96,190 62,214 62,246 C64,270 100,262 114,236 C122,220 126,200 124,180 Z" fill="url(#moth-w)" stroke="#9AF0FF" strokeOpacity=".3" />
-            <path d="M122,156 C96,130 62,108 34,100 M122,160 C92,150 58,146 26,130 M122,166 C96,172 70,178 48,172 M122,190 C100,206 84,226 76,248" fill="none" stroke="#9AF0FF" strokeWidth="1" opacity=".45" filter={G} />
-            <circle cx="66" cy="130" r="14" fill="none" stroke={c} strokeWidth="2" filter={G} />
-            <circle cx="66" cy="130" r="6" fill="#B9A3FF" filter={G} className="fig-twinkle" />
-            <circle cx="92" cy="232" r="7" fill="none" stroke={c} strokeWidth="1.6" filter={G} />
+          <g key={s} transform={s < 0 ? MIRROR : undefined}>
+            <path d="M134,140 C160,70 230,40 250,72 C262,96 240,140 196,160 C176,168 150,160 134,150 Z" fill="#3A2E6A" stroke={c} strokeOpacity=".7" />
+            <path d="M134,156 C170,160 220,176 226,214 C230,244 196,256 172,238 C152,222 140,190 134,164 Z" fill="#2C2458" stroke={c} strokeOpacity=".6" />
+            <circle cx="206" cy="96" r="16" fill="#B9A3FF" opacity=".7" /><circle cx="206" cy="96" r="9" fill="#1A1440" /><circle cx="206" cy="96" r="3.4" fill="#FFFFFF" className="fig-twinkle" />
+            <circle cx="194" cy="210" r="10" fill="#FFD36B" opacity=".6" /><circle cx="194" cy="210" r="4" fill="#1A1440" />
+            {[0, 1, 2, 3].map((i) => <path key={i} d={`M140,${148 + i * 2} C${170 + i * 14},${120 - i * 14} ${200 + i * 10},${90 - i * 10} ${230 + i * 4},${80 - i * 2}`} stroke={c} strokeOpacity=".25" fill="none" />)}
+            <path d="M134,140 C160,70 230,40 250,72" stroke="#FFFFFF" strokeOpacity=".35" strokeWidth="2" fill="none" />
           </g>
         ))}
-        <Dots pts={sym([[28, 104], [22, 130], [34, 160], [56, 180], [70, 250]])} c="#BFF6FF" r={1.8} glow={G} />
       </g>
+      <ellipse cx="130" cy="196" rx="20" ry="62" fill="#E8E0F4" />
+      {[150, 170, 190, 210, 230].map((y) => <path key={y} d={`M${112 + (y - 150) * 0.05},${y} Q130,${y + 6} ${148 - (y - 150) * 0.05},${y}`} stroke="#B9A3FF" strokeWidth="2" fill="none" />)}
+      <ellipse cx="130" cy="128" rx="24" ry="22" fill="#F4F0FF" />
+      <path d="M108,128 C112,116 122,110 130,110 C138,110 148,116 152,128" fill="#FFFFFF" opacity=".7" />
       {BOTH.map((s) => (
-        <g key={s} transform={mir(s)}>
-          <path d="M122,124 C112,96 98,76 76,62" fill="none" stroke={c} strokeWidth="1.5" filter={G} />
-          {[0, 1, 2, 3, 4, 5].map((i) => { const t = i / 6; const x = 122 - 44 * t, y = 124 - 60 * t + 14 * t * t; return <path key={i} d={`M${x},${y} l-7,3 M${x},${y} l3,-7`} stroke={c} strokeWidth=".9" opacity=".7" />; })}
-          <circle cx="76" cy="62" r="3" fill="#BFF6FF" filter={G} className="fig-twinkle" />
+        <g key={s}>
+          <path d={`M${130 + s * 8},110 C${130 + s * 20},80 ${130 + s * 40},60 ${130 + s * 58},52`} stroke="#E8E0F4" strokeWidth="2" fill="none" />
+          {Array.from({ length: 8 }, (_, i) => { const t = i / 8; const x = 130 + s * (10 + t * 46), y = 106 - t * 52; return <path key={i} d={`M${x},${y} l${s * 6},-8 M${x},${y} l${-s * 3},-9`} stroke="#E8E0F4" strokeOpacity=".8" strokeWidth="1" />; })}
+          <circle cx={130 + s * 58} cy="52" r="2.6" fill={c} filter={G} className="fig-twinkle" />
         </g>
       ))}
-      <path d="M118,190 C116,230 122,260 130,272 C138,260 144,230 142,190 Z" fill="url(#moth-b)" />
-      {[204, 220, 236, 252].map((y, i) => <path key={y} d={`M${119 + i * 1.5},${y} q${11 - i * 1.5},5 ${22 - i * 3},0`} fill="none" stroke={c} strokeWidth="1.2" opacity=".6" filter={G} />)}
-      <ellipse cx="130" cy="172" rx="19" ry="22" fill="url(#moth-b)" />
-      {Array.from({ length: 7 }, (_, i) => <ellipse key={i} cx={112 + i * 6} cy={160 + Math.abs(i - 3) * 2} rx="5" ry="8" fill="#3E3690" />)}
-      <ellipse cx="130" cy="140" rx="22" ry="20" fill="url(#moth-b)" />
-      <Eyes uid="moth" y={140} gap={12} w={10} h={9} tilt={22} iris="#BFF6FF" glow={G} />
-      <path d="M122,122 l4,-10 4,6 4,-6 4,10 Z" fill={`url(#gilt-${id})`} filter={G} />
+      <path d="M112,112 L116,96 L124,106 L130,92 L136,106 L144,96 L148,112 Z" fill={gilt} />
+      <circle cx="130" cy="98" r="2.4" fill={c} filter={G} />
+      <Eyes uid="moth" y={130} gap={11} w={8} h={8} tilt={14} iris="#B9A3FF" glow={G} />
+      {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={40 + i * 20} cy={250} r={1.4 + (i % 3) * 0.6} fill={i % 2 ? '#FFF1B8' : c} className="fig-mote" style={{ animationDelay: `${i * 0.4}s` }} />)}
     </Stage>
   );
 }
 
-/** The Broker of Shadows: a sleek twin-tailed night panther with violet light-stripes and a gold collar; coins drift around it. */
+/** The Broker of Shadows: a smoke-cat in a tailored suit and hat, gold eyes, coins orbiting. */
 export function BrokerOfShadows(p: P) {
-  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`;
-  const coins = [195, 160, 20, -15];
-  const tails = ['M150,268 C196,264 214,222 200,190 C194,176 182,178 186,190', 'M110,268 C70,264 50,232 60,204 C64,192 74,194 72,204'];
+  const id = p.envoy.id, c = p.envoy.color, G = `url(#glow-${id})`, gilt = `url(#gilt-${id})`, S = `url(#smoke-${id})`;
   return (
-    <Stage {...p}>
-      <defs>{skin('pan-s', '#2A2058', '#0D0A24')}{skin('pan-h', '#342872', '#16103A')}</defs>
-      {tails.map((d, i) => <g key={i}><path d={d} fill="none" stroke="#1A1440" strokeWidth="10" strokeLinecap="round" /><path d={d} fill="none" stroke="#C86FFF" strokeWidth="10" strokeDasharray="4 11" opacity=".55" filter={G} /></g>)}
-      <path d="M130,178 C158,180 176,212 172,248 C170,268 156,280 130,282 C104,280 90,268 88,248 C84,212 102,180 130,178 Z" fill="url(#pan-s)" />
-      {[208, 226, 244].map((y, i) => <path key={y} d={`M${106 - i * 3},${y} q${24 + i * 3},12 ${48 + i * 6},0`} fill="none" stroke="#C86FFF" strokeWidth="1.5" opacity=".6" filter={G} />)}
-      {BOTH.map((s) => <path key={s} d="M110,222 C110,250 108,270 106,283 L120,283 C120,266 122,246 122,224 Z" fill="url(#pan-h)" transform={mir(s)} />)}
-      <path d="M112,170 C112,190 118,204 130,212 C142,204 148,190 148,170 Z" fill="url(#pan-s)" />
-      <path d="M110,192 Q130,208 150,192" fill="none" stroke={`url(#gilt-${id})`} strokeWidth="2.5" />
-      <circle cx="130" cy="206" r="5" fill={`url(#gilt-${id})`} filter={G} />
+    <Stage {...p} motes={false}>
+      <g className="fig-orbit-c">
+        {[0, 60, 120, 180, 240, 300].map((a, i) => {
+          const x = 130 + 108 * Math.cos(rad(a)), y = 150 + 30 * Math.sin(rad(a));
+          return <g key={a} className="fig-coin" style={{ animationDelay: `${i * 0.3}s`, transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r="9" fill={gilt} /><circle cx={x} cy={y} r="5.5" fill="none" stroke="#8A6A2E" strokeWidth="1.1" /></g>;
+        })}
+      </g>
+      {/* smoky cat tail */}
+      <path d="M176,276 C214,266 226,226 210,196 C202,182 188,186 194,198" fill="none" stroke="#1A0A30" strokeWidth="14" strokeLinecap="round" filter={S} />
+      <path d="M176,276 C214,266 226,226 210,196 C202,182 188,186 194,198" fill="none" stroke="#2A1450" strokeWidth="8" strokeLinecap="round" />
+      <path d="M180,272 C212,262 222,226 208,200" fill="none" stroke={c} strokeOpacity=".6" strokeWidth="1.2" filter={G} />
+      <g filter={S} opacity=".7">
+        {[0, 1, 2, 3, 4].map((i) => <circle key={i} cx={96 + i * 17} cy={176 - (i % 2) * 8} r={16 + (i % 3) * 4} fill={i % 2 ? '#3A1A6A' : '#1A0A30'} className="fig-swirl" style={{ animationDelay: `${i * 0.6}s` }} />)}
+      </g>
+      <path d="M70,290 C70,226 86,180 130,170 C174,180 190,226 190,290 Z" fill="#14101E" stroke={c} strokeOpacity=".5" />
+      <path d="M130,170 L104,186 L118,250 L130,200 L142,250 L156,186 Z" fill="#0A0812" />
+      <path d="M130,176 L120,194 L130,206 L140,194 Z" fill="#E8E0F4" />
+      <path d="M130,200 L124,214 L130,252 L136,214 Z" fill={c} />
+      <path d="M104,186 L96,214 L118,250 M156,186 L164,214 L142,250" stroke="#2A2238" strokeWidth="2" fill="none" />
+      <path d="M150,212 h14" stroke="#E8E0F4" strokeWidth="3" />
+      {[230, 250, 270].map((y) => <circle key={y} cx="130" cy={y + 4} r="2" fill={gilt} />)}
+      {/* smoke-cat head */}
+      <ellipse cx="130" cy="122" rx="38" ry="42" fill="#0E0A1A" filter={S} />
       {BOTH.map((s) => (
         <g key={s} transform={mir(s)}>
-          <path d="M96,124 C88,104 88,84 94,68 C110,78 118,94 120,110 Z" fill="url(#pan-h)" />
-          <path d="M94,70 L91,58" stroke={c} strokeWidth="1.6" filter={G} />
-          <path d="M99,114 C96,100 96,88 98,80" fill="none" stroke="#C86FFF" strokeWidth="1.1" opacity=".7" filter={G} />
+          <path d="M96,104 C90,80 92,60 100,46 C114,58 122,76 122,94 Z" fill="#120C22" stroke={c} strokeOpacity=".5" />
+          <path d="M100,94 C98,78 99,66 102,58" fill="none" stroke="#C86FFF" strokeWidth="1.2" opacity=".7" filter={G} />
         </g>
       ))}
-      <path d="M130,100 C160,100 176,120 172,146 C168,168 150,186 130,192 C110,186 92,168 88,146 C84,120 100,100 130,100 Z" fill="url(#pan-h)" />
-      <g fill="none" stroke="#C86FFF" strokeWidth="1.8" filter={G} opacity=".85">
-        <path d="M130,104 v18" />
-        {BOTH.map((s) => <path key={s} d="M118,108 q4,8 2,16 M96,152 q12,0 20,6 M94,162 q10,2 16,8" transform={mir(s)} />)}
+      <path d="M130,84 C156,84 162,106 160,126 C158,148 146,160 130,162 C114,160 102,148 100,126 C98,106 104,84 130,84 Z" fill="#120C22" />
+      <g transform="rotate(-8 130 74)">
+        <ellipse cx="130" cy="78" rx="30" ry="5" fill="#0A0812" />
+        <path d="M112,78 C112,56 118,48 130,48 C142,48 148,56 148,78 Z" fill="#0A0812" />
+        <rect x="112" y="68" width="36" height="6" fill={c} opacity=".75" />
       </g>
-      <Eyes uid="pan" y={142} gap={22} w={14} h={9} tilt={14} iris="#FFD36B" glow={G} />
-      <Dots pts={sym([[112, 164], [117, 170]])} c="#C86FFF" r={1.4} glow={G} />
-      <path d="M125,176 h10 l-5,5 Z" fill="#1A0E3A" stroke="#C86FFF" strokeOpacity=".6" strokeWidth=".8" />
-      {coins.map((a, i) => {
-        const x = 130 + 104 * Math.cos((a * Math.PI) / 180), y = 222 + 26 * Math.sin((a * Math.PI) / 180);
-        return <g key={a} className="fig-coin" style={{ animationDelay: `${i * 0.3}s`, transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r="9" fill={`url(#gilt-${id})`} filter={G} /><circle cx={x} cy={y} r="5.5" fill="none" stroke="#B88A3E" strokeWidth="1.1" /></g>;
-      })}
+      <Eyes uid="cat" y={118} gap={15} w={10} h={7.5} tilt={14} iris="#FFD36B" glow={G} />
+      <path d="M126,134 h8 l-4,4 Z" fill="#C86FFF" />
+      <path d="M122,142 q4,4 8,0 q4,4 8,0" fill="none" stroke={c} strokeOpacity=".75" strokeWidth="1.4" />
+      {BOTH.map((s) => <path key={s} d="M116,136 l-26,-4 M116,141 l-24,4" stroke="#C9B4F0" strokeOpacity=".5" strokeWidth="1" transform={mir(s)} />)}
+      {[60, 200, 100, 160].map((x, i) => <circle key={i} cx={x} cy={250} r={6} fill="#2A1450" opacity=".7" filter={S} className="fig-mote" style={{ animationDelay: `${i * 0.9}s` }} />)}
     </Stage>
   );
 }
