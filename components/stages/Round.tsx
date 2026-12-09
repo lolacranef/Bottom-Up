@@ -42,19 +42,19 @@ export function MarketStage() {
     return (
       <div className="stage">
         <div className="glass" style={{ position: 'absolute', right: 22, top: 78, width: 460, padding: 24, animation: 'rise .7s ease both' }}>
-          <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>X · Market Open · Round {g.round}</div>
+          <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>X · Market Open · Round {g.round}</div>
           <h2 className="hero" style={{ fontSize: 30, margin: '2px 0 10px', fontStyle: 'italic' }}>Send your units to market</h2>
-          <p className="muted" style={{ fontSize: 12 }}>Units sent beyond a pool&apos;s demand sell at a discount. A pool closed by compliance flags buys nothing.</p>
+          <p className="muted" style={{ fontSize: 13 }}>Units sent beyond a pool&apos;s demand sell at a discount. A pool closed by compliance flags buys nothing.</p>
           {POOLS.map((p) => (
             <div key={p} style={{ margin: '14px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                 <span>{POOL_NAME[p]} {locked(p) && <span className="chip ember">Closed · {h.marketLocks[p]} rd</span>}</span>
                 <span className="num">{Math.round(alloc[p] * 100)}% <span className="muted">/ demand {Math.round(g.product.demand[p] * 100)}%</span></span>
               </div>
               <input type="range" min={0} max={1} step={0.01} value={alloc[p]} onChange={(e) => setPool(p, Number(e.target.value))} aria-label={`${POOL_NAME[p]} allocation`} />
             </div>
           ))}
-          <div className="muted" style={{ fontSize: 12 }}>Sell-through efficiency <span className="num" style={{ color: eff > 0.95 ? 'var(--veyra-teal)' : 'var(--gilt)' }}>{Math.round(eff * 100)}%</span></div>
+          <div className="muted" style={{ fontSize: 13 }}>Sell-through efficiency <span className="num" style={{ color: eff > 0.95 ? 'var(--veyra-teal)' : 'var(--gilt)' }}>{Math.round(eff * 100)}%</span></div>
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
             <Btn small onClick={() => {
               const open = POOLS.filter((p) => !locked(p));
@@ -74,7 +74,7 @@ export function MarketStage() {
       <div style={{ position: 'absolute', top: 96, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 18 }}>
         {POOLS.map((p, k) => (
           <div key={p} className="glass" style={{ padding: '14px 22px', textAlign: 'center', animation: `rise .6s ${k * 0.15}s ease both`, minWidth: 180 }}>
-            <div className="italiana" style={{ fontSize: 9 }}>{MARKETS[p].name}</div>
+            <div className="italiana" style={{ fontSize: 11 }}>{MARKETS[p].name}</div>
             <div className="num" style={{ fontSize: 26, color: 'var(--gilt)' }}><CountUp value={s.revenueByPool[p]} /></div>
             <div style={{ fontSize: 18, letterSpacing: 6, color: 'var(--gilt)' }} aria-hidden>{'☄'.repeat(Math.max(1, Math.round(s.revenueByPool[p] / 25)))}</div>
           </div>
@@ -99,7 +99,7 @@ export function MarketStage() {
 
 const Metric = ({ label, v, color }: { label: string; v: number; color: string }) => (
   <div>
-    <div className="italiana muted" style={{ fontSize: 8 }}>{label}</div>
+    <div className="italiana muted" style={{ fontSize: 10 }}>{label}</div>
     <div style={{ fontSize: 22, color }}><CountUp value={v} /></div>
   </div>
 );
@@ -136,7 +136,7 @@ export function RevealStage() {
   return (
     <div className="stage">
       <div style={{ position: 'absolute', top: 84, left: 0, right: 0, textAlign: 'center' }}>
-        <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>XI · Rival Reveal · Round {g.round}</div>
+        <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>XI · Rival Reveal · Round {g.round}</div>
         <h2 className="hero" style={{ fontSize: 36, margin: 0, fontStyle: 'italic' }}>The Salon of Mirrors</h2>
       </div>
       <div style={{ position: 'absolute', top: 160, left: 22, right: 22, bottom: 120, display: 'grid', gridTemplateColumns: `repeat(${rows.length}, 1fr)`, gap: 14 }}>
@@ -148,20 +148,20 @@ export function RevealStage() {
                 <Sigil name={p.house} size={38} />
                 <div>
                   <div className="hero" style={{ fontSize: 17, fontStyle: 'italic' }}>{p.house}</div>
-                  <div className="muted" style={{ fontSize: 10 }}>{p.isBot ? BOT_PROFILES[p.botArchetype!].persona : 'You'} · <span style={{ color: envoy.color }}>{envoy.glyph} {envoy.name.replace('The ', '')}</span></div>
+                  <div className="muted" style={{ fontSize: 12 }}>{p.isBot ? BOT_PROFILES[p.botArchetype!].persona : 'You'} · <span style={{ color: envoy.color }}>{envoy.glyph} {envoy.name.replace('The ', '')}</span></div>
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3, margin: '10px 0', flex: 1 }}>
                 {comps.map((c) => (
                   <button key={c.slot} onClick={() => setSel(c)} title={c.label}
-                    style={{ textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0', display: 'flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
+                    style={{ textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0', display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5 }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: c.eVisible >= 60 ? 'var(--veyra-teal)' : c.eVisible >= 40 ? 'var(--gilt)' : 'var(--ember)', boxShadow: `0 0 8px ${c.eVisible >= 60 ? '#3CF2D6' : c.eVisible >= 40 ? '#D9B26B' : '#FF4D3D'}` }} />
-                    <span className="muted mono" style={{ fontSize: 9, width: 56, flex: 'none' }}>{c.kind === 'site' || c.kind === 'refiner' ? MINERAL_LABEL[c.mineral!].slice(0, 8) : c.kind}</span>
+                    <span className="muted mono" style={{ fontSize: 11, width: 56, flex: 'none' }}>{c.kind === 'site' || c.kind === 'refiner' ? MINERAL_LABEL[c.mineral!].slice(0, 8) : c.kind}</span>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.label.split(':')[0]}</span>
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, fontSize: 11 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, fontSize: 12.5 }}>
                 <span className="muted">Cash</span><span className="num" style={{ textAlign: 'right', color: 'var(--gilt)' }}>{fmt(p.cash)}</span>
                 <span className="muted">EV (proj.)</span><span className="num" style={{ textAlign: 'right', color: 'var(--veyra-teal)' }}>{fmt(ev)}</span>
                 <span className="muted">E chain</span><span style={{ textAlign: 'right' }}><EBadge E={eVis} /></span>
@@ -178,14 +178,14 @@ export function RevealStage() {
         <div className="glass" style={{ position: 'absolute', left: '50%', top: '30%', transform: 'translateX(-50%)', padding: 18, zIndex: 3, width: 340 }} role="dialog">
           <div className="hero" style={{ fontSize: 16 }}>{sel.label}</div>
           <RiskRadar risk={sel.riskVisible} size={200} label={sel.label} />
-          <div className="muted" style={{ fontSize: 11 }}>{RISK_AXES.map((a) => `${AXIS_LABELS[a]} ${Math.round(sel.riskVisible[a])}`).join(' · ')}</div>
+          <div className="muted" style={{ fontSize: 12.5 }}>{RISK_AXES.map((a) => `${AXIS_LABELS[a]} ${Math.round(sel.riskVisible[a])}`).join(' · ')}</div>
           <Btn small onClick={() => setSel(null)}>Close</Btn>
         </div>
       )}
       <div style={{ position: 'absolute', bottom: 50, left: 22, right: 22, display: 'flex', alignItems: 'center', gap: 14 }}>
         <div className="glass" style={{ flex: 1, padding: '10px 16px', display: 'flex', gap: 16, alignItems: 'center', overflow: 'hidden' }}>
-          <span className="italiana" style={{ fontSize: 9, color: 'var(--veyra-teal)' }}>Global Ethics Index</span>
-          {byE.map((r, i) => <span key={r.p.id} style={{ fontSize: 12, color: r.p.isBot ? undefined : 'var(--veyra-teal)' }}><span className="num">{i + 1}</span> {r.p.house} <span className="num muted">{Math.round(r.eVis)}</span></span>)}
+          <span className="italiana" style={{ fontSize: 11, color: 'var(--veyra-teal)' }}>Global Ethics Index</span>
+          {byE.map((r, i) => <span key={r.p.id} style={{ fontSize: 13, color: r.p.isBot ? undefined : 'var(--veyra-teal)' }}><span className="num">{i + 1}</span> {r.p.house} <span className="num muted">{Math.round(r.eVis)}</span></span>)}
         </div>
         <Btn primary onClick={() => go('event')}>Draw the World Event</Btn>
       </div>
@@ -206,7 +206,7 @@ export function EventStage() {
   return (
     <div className="stage">
       <div style={{ position: 'absolute', top: 84, left: 0, right: 0, textAlign: 'center' }}>
-        <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>XII · World Event · Round {g.round}</div>
+        <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>XII · World Event · Round {g.round}</div>
       </div>
       <div style={{ position: 'absolute', top: 130, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 24, flexWrap: 'wrap' }}>
         {lastEvents.eventIds.map((id) => {
@@ -215,17 +215,17 @@ export function EventStage() {
           return (
             <div key={id} style={{ width: 460, position: 'relative' }}>
               <div className="glass" style={{ padding: 24, minHeight: 330, background: 'linear-gradient(160deg, rgba(20,18,30,.92), rgba(7,7,11,.92))', borderColor: ev.positive ? 'var(--veyra-teal)' : 'var(--hair)' }}>
-                <div className="italiana" style={{ fontSize: 9, color: ev.positive ? 'var(--veyra-teal)' : 'var(--ember)' }}>{ev.category}{ev.volatile ? ' · ⟳ live' : ''}</div>
+                <div className="italiana" style={{ fontSize: 11, color: ev.positive ? 'var(--veyra-teal)' : 'var(--ember)' }}>{ev.category}{ev.volatile ? ' · ⟳ live' : ''}</div>
                 <div className="hero" style={{ fontSize: 34, fontStyle: 'italic', lineHeight: 1.05, margin: '6px 0' }}>{ev.title}</div>
                 <p className="narr" style={{ fontSize: 17 }}>{ev.flavor}</p>
-                <p className="muted" style={{ fontSize: 11 }}>Real anchor: {ev.anchor}</p>
-                {ev.sources.slice(0, 2).map((s) => <div key={s.url} style={{ fontSize: 10 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></div>)}
+                <p className="muted" style={{ fontSize: 12.5 }}>Real anchor: {ev.anchor}</p>
+                {ev.sources.slice(0, 2).map((s) => <div key={s.url} style={{ fontSize: 12 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></div>)}
                 <Divider label="Who it struck" />
-                {hits.length === 0 && <p className="muted" style={{ fontSize: 12 }}>No house was exposed enough to be struck this time.</p>}
+                {hits.length === 0 && <p className="muted" style={{ fontSize: 13 }}>No house was exposed enough to be struck this time.</p>}
                 {hits.map((h) => {
                   const p = g.players.find((x) => x.id === h.playerId)!;
                   return (
-                    <div key={h.playerId} style={{ fontSize: 12, margin: '4px 0', color: p.isBot ? undefined : ev.positive ? 'var(--veyra-teal)' : 'var(--ember)' }}>
+                    <div key={h.playerId} style={{ fontSize: 13, margin: '4px 0', color: p.isBot ? undefined : ev.positive ? 'var(--veyra-teal)' : 'var(--ember)' }}>
                       <b>{p.house}</b>{!ev.deterministic && <span className="muted"> · exposure {Math.round(h.exposure * 100)}%</span>}: {h.notes.join('; ')}
                     </div>
                   );

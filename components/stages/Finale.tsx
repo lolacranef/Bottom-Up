@@ -79,7 +79,7 @@ export function ReckoningStage() {
   return (
     <div className="stage">
       <div style={{ position: 'absolute', top: 84, left: 0, right: 0, textAlign: 'center' }}>
-        <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>XIII · The Reckoning</div>
+        <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>XIII · The Reckoning</div>
         <h2 className="hero" style={{ fontSize: 40, margin: 0, fontStyle: 'italic' }}>The market remembers</h2>
       </div>
 
@@ -125,9 +125,9 @@ export function ReckoningStage() {
         </svg>
         {phase >= 5 && (
           <div style={{ textAlign: 'center', animation: 'rise .8s ease both' }}>
-            <div className="italiana" style={{ fontSize: 10 }}>Enduring Value</div>
+            <div className="italiana" style={{ fontSize: 12 }}>Enduring Value</div>
             <div className="num" style={{ fontSize: 54, color: r.enduringValue >= 0 ? 'var(--veyra-teal)' : 'var(--ember)', textShadow: '0 0 30px currentColor' }}><CountUp value={r.enduringValue} duration={2200} /></div>
-            <div className="muted mono" style={{ fontSize: 11 }}>
+            <div className="muted mono" style={{ fontSize: 12.5 }}>
               discounted profit {fmt(r.discounted)} + terminal {fmt(r.terminalValue)} − tail {fmt(r.tail)} − stranded {fmt(r.stranded)} · WACC {(r.wacc * 100).toFixed(1)}% · E {Math.round(r.eChain)}
             </div>
           </div>
@@ -136,15 +136,15 @@ export function ReckoningStage() {
 
       {/* ranking + breakdown */}
       <div className="glass scroll" style={{ position: 'absolute', right: 22, top: 78, bottom: 48, width: 500, padding: 20 }}>
-        <div className="italiana" style={{ fontSize: 10 }}>Final ranking by Enduring Value</div>
+        <div className="italiana" style={{ fontSize: 12 }}>Final ranking by Enduring Value</div>
         {ranked.map((x) => {
           const p = g.players.find((y) => y.id === x.playerId)!;
           return (
             <div key={x.playerId} style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0', opacity: phase >= 5 ? (x.rank === 1 ? 1 : 0.6) : 0.3, transform: phase >= 5 && x.rank === 1 ? 'translateY(-2px) scale(1.02)' : undefined, transition: 'all 1s' }}>
               <span className="num" style={{ width: 18 }}>{x.rank}</span>
               <Sigil name={p.house} size={30} />
-              <span style={{ flex: 1, color: p.isBot ? undefined : 'var(--veyra-teal)' }}>{p.house}<br /><span className="muted" style={{ fontSize: 10 }}>{TITLE_BY_ID[x.title].name}</span></span>
-              <span style={{ textAlign: 'right', fontSize: 11 }}><span className="num" style={{ color: 'var(--veyra-teal)' }}>{fmt(x.reckoning.enduringValue)}</span><br /><span className="muted num">cash {fmt(x.reckoning.realizedCash)} · E {Math.round(x.reckoning.eChain)}</span></span>
+              <span style={{ flex: 1, color: p.isBot ? undefined : 'var(--veyra-teal)' }}>{p.house}<br /><span className="muted" style={{ fontSize: 12 }}>{TITLE_BY_ID[x.title].name}</span></span>
+              <span style={{ textAlign: 'right', fontSize: 12.5 }}><span className="num" style={{ color: 'var(--veyra-teal)' }}>{fmt(x.reckoning.enduringValue)}</span><br /><span className="muted num">cash {fmt(x.reckoning.realizedCash)} · E {Math.round(x.reckoning.eChain)}</span></span>
             </div>
           );
         })}
@@ -156,10 +156,10 @@ export function ReckoningStage() {
         </div>
         {tab === 'cost' && (
           <div>
-            <p className="muted" style={{ fontSize: 11 }}>Gold: what each choice saved over {g.config.rounds} rounds versus the cleanest option. Violet: the share of the liability tail it carries.</p>
+            <p className="muted" style={{ fontSize: 12.5 }}>Gold: what each choice saved over {g.config.rounds} rounds versus the cleanest option. Violet: the share of the liability tail it carries.</p>
             {rows.map((x, i) => (
               <div key={i} style={{ margin: '6px 0' }}>
-                <div style={{ fontSize: 11 }}>{x.mineral ? `${MINERAL_LABEL[x.mineral]} · ` : ''}{x.label}</div>
+                <div style={{ fontSize: 12.5 }}>{x.mineral ? `${MINERAL_LABEL[x.mineral]} · ` : ''}{x.label}</div>
                 <div style={{ display: 'flex', gap: 2, height: 8 }}>
                   <div style={{ width: `${(Math.max(0, x.saving) / maxBar) * 50}%`, background: 'var(--gilt)', borderRadius: 4 }} title={`saved ${Math.round(x.saving)}`} />
                   <div style={{ width: `${(x.liability / maxBar) * 50}%`, background: 'repeating-linear-gradient(45deg,#7A2BD6 0 4px,#B9A3FF 4px 6px)', borderRadius: 4 }} title={`liability ${Math.round(x.liability)}`} />
@@ -177,9 +177,9 @@ export function ReckoningStage() {
         )}
         {tab === 'world' && worst && (
           <div>
-            <div className="italiana" style={{ fontSize: 9 }}>Your biggest exposure: {MINERAL_LABEL[worst.mineral]} from {worst.name}</div>
+            <div className="italiana" style={{ fontSize: 11 }}>Your biggest exposure: {MINERAL_LABEL[worst.mineral]} from {worst.name}</div>
             <p className="narr" style={{ fontSize: 16 }}>{worst.dossier}</p>
-            {worst.sources.map((s) => <div key={s.url} style={{ fontSize: 10 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> ({s.date})</div>)}
+            {worst.sources.map((s) => <div key={s.url} style={{ fontSize: 12 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> ({s.date})</div>)}
           </div>
         )}
         <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
@@ -211,13 +211,13 @@ export function UnveilingStage() {
   return (
     <div className="stage">
       <div style={{ position: 'absolute', top: 90, left: 0, right: 0, textAlign: 'center' }}>
-        <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>XIV · The Unveiling · {g.product.name}</div>
+        <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>XIV · The Unveiling · {g.product.name}</div>
         <h1 className="hero molten" style={{ fontSize: 60, margin: '4px 0', fontStyle: 'italic' }}>{t.name}</h1>
         <div className="muted narr" style={{ fontSize: 16 }}>{t.motif}</div>
       </div>
       <div className="glass" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: 50, width: 760, padding: 22, textAlign: 'center' }}>
         <p className="narr" style={{ fontSize: 20, lineHeight: 1.45, fontStyle: 'italic', margin: '0 0 10px' }}>“{me.read}”</p>
-        <div className="muted" style={{ fontSize: 12 }}>
+        <div className="muted" style={{ fontSize: 13 }}>
           {house} · Enduring Value <span className="num" style={{ color: 'var(--veyra-teal)' }}>{fmt(me.reckoning.enduringValue)}</span> · Rank {me.rank} of {results!.length} · E {Math.round(me.reckoning.eChain)}
           {me.reckoning.eChain < 60 ? ' · Look closely: hairline cracks and smoky inclusions.' : ' · Flawless and clear.'}
         </div>

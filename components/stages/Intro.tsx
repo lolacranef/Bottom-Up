@@ -11,7 +11,7 @@ import { Btn, Divider, Sigil } from '../ui/kit';
 export function StageHeader({ chapter, title, sub }: { chapter: string; title: string; sub?: string }) {
   return (
     <div style={{ position: 'absolute', top: 86, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', animation: 'rise .9s ease both' }}>
-      <div className="italiana" style={{ fontSize: 11, color: 'var(--gilt)' }}>{chapter}</div>
+      <div className="italiana" style={{ fontSize: 12.5, color: 'var(--gilt)' }}>{chapter}</div>
       <h1 className="hero" style={{ fontSize: 46, margin: '4px 0 0', fontStyle: 'italic', textShadow: '0 0 40px rgba(60,242,214,.25)' }}>{title}</h1>
       {sub && <div className="narr muted" style={{ fontSize: 18, marginTop: 4 }}>{sub}</div>}
     </div>
@@ -31,9 +31,14 @@ export function Threshold() {
   };
   return (
     <div className="stage" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: '9vh' }}>
-      <h1 className="hero molten" style={{ fontSize: 'clamp(64px, 11vw, 150px)', margin: 0, letterSpacing: '0.08em' }}>PROVENANCE</h1>
-      <div className="narr" style={{ fontSize: 22, fontStyle: 'italic', marginTop: -6 }}>A Game of Luminous Supply</div>
-      <p className="narr muted" style={{ maxWidth: 560, textAlign: 'center', fontSize: 17, lineHeight: 1.45 }}>
+      <h1 className="wordmark molten" style={{ fontSize: 'clamp(52px, 9vw, 128px)', margin: 0, lineHeight: 1, filter: 'drop-shadow(0 0 28px rgba(217,178,107,.35))' }}>Provenance</h1>
+      <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'var(--gilt)', margin: '6px 0 2px', width: 'min(520px, 70vw)' }}>
+        <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, transparent, var(--gilt))' }} />
+        <span style={{ fontSize: 12 }}>◆</span>
+        <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, var(--gilt), transparent)' }} />
+      </div>
+      <div className="narr" style={{ fontSize: 24, fontStyle: 'italic' }}>A Game of Luminous Supply</div>
+      <p className="narr" style={{ maxWidth: 600, textAlign: 'center', fontSize: 18, lineHeight: 1.55, color: 'rgba(234,248,255,.85)' }}>
         Build a product from the bedrock up. Choose where the earth is opened, who refines it, who forges it, and which seas carry it.
         Every choice glows, or bleeds. Rivals are watching. The market remembers.
       </p>
@@ -44,20 +49,20 @@ export function Threshold() {
         <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Join a Salon</Btn>
       </div>
       <div className="glass" style={{ marginTop: 22, padding: '12px 18px', display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-        <label className="italiana" style={{ fontSize: 10 }}>Difficulty&nbsp;
+        <label className="italiana" style={{ fontSize: 12 }}>Difficulty&nbsp;
           <span className="tabs" style={{ display: 'inline-flex' }}>
             {(['apprentice', 'envoy', 'sovereign'] as const).map((d) => (
               <button key={d} className={`tab ${settings.difficulty === d ? 'active' : ''}`} onClick={() => setSettings({ difficulty: d })}>{d}</button>
             ))}
           </span>
         </label>
-        <label className="italiana" style={{ fontSize: 10 }}>Rounds&nbsp;
+        <label className="italiana" style={{ fontSize: 12 }}>Rounds&nbsp;
           <span className="tabs" style={{ display: 'inline-flex' }}>
             <button className={`tab ${settings.rounds === 3 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 3 })}>3 · Quick Run</button>
             <button className={`tab ${settings.rounds === 5 ? 'active' : ''}`} onClick={() => setSettings({ rounds: 5 })}>5 · Full</button>
           </span>
         </label>
-        {!process.env.NEXT_PUBLIC_STATIC && <label className="italiana" style={{ fontSize: 10, cursor: 'pointer' }}>
+        {!process.env.NEXT_PUBLIC_STATIC && <label className="italiana" style={{ fontSize: 12, cursor: 'pointer' }}>
           <input type="checkbox" checked={settings.liveIntel} onChange={(e) => setSettings({ liveIntel: e.target.checked })} /> Live Intelligence
         </label>}
       </div>
@@ -92,7 +97,7 @@ export function EnvoyStage() {
           <p className="narr" style={{ fontSize: 17, lineHeight: 1.4 }}>{e.form}</p>
           <Divider label="Perk" />
           <p style={{ color: e.color }}>{e.perk}</p>
-          <div className="muted italiana" style={{ fontSize: 9 }}>Trail · {e.trail}</div>
+          <div className="muted italiana" style={{ fontSize: 11 }}>Trail · {e.trail}</div>
           {locked && <p className="chip violet" style={{ marginTop: 12 }}>Locked: {lock!.hint}</p>}
           <div style={{ marginTop: 18 }}>
             <Btn primary disabled={locked} onClick={() => { set({ envoy: e.id }); useGame.getState().say('greet'); go('house'); }}>Walk with {e.name.replace('The ', '')}</Btn>
@@ -269,18 +274,18 @@ export function DrawStage() {
             >
               <div style={{ ...cardFace, backfaceVisibility: 'hidden', background: `radial-gradient(circle at ${mouse.x}% ${mouse.y}%, rgba(255,241,184,.35), transparent 40%), linear-gradient(160deg,#151a36,#07070b)` }}>
                 <div style={{ border: '1px solid var(--gilt)', borderRadius: 10, position: 'absolute', inset: 8 }} />
-                <div className="italiana" style={{ fontSize: 9, color: 'var(--gilt)', marginTop: 18 }}>{['I', 'II', 'III', 'IV', 'V', 'VI'][k]}</div>
+                <div className="italiana" style={{ fontSize: 11, color: 'var(--gilt)', marginTop: 18 }}>{['I', 'II', 'III', 'IV', 'V', 'VI'][k]}</div>
                 <Constellation seed={k} />
                 <div className="hero" style={{ fontSize: 19, fontStyle: 'italic', padding: '0 14px' }}>{p.name}</div>
-                <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>{p.subtitle}</div>
+                <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{p.subtitle}</div>
               </div>
               <div style={{ ...cardFace, transform: 'rotateY(180deg)', backfaceVisibility: 'hidden', background: 'linear-gradient(160deg,#0e1020,#07070b)', justifyContent: 'center', gap: 10 }}>
-                <div className="italiana" style={{ fontSize: 9, color: 'var(--gilt)' }}>Bill of Materials</div>
+                <div className="italiana" style={{ fontSize: 11, color: 'var(--gilt)' }}>Bill of Materials</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', padding: 10 }}>
                   {p.bom.map((b) => (
                     <div key={b.mineral} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 60 }}>
                       <Crystal mineral={b.mineral} size={18} />
-                      <span style={{ fontSize: 10 }}>{MINERAL_LABEL[b.mineral]}</span>
+                      <span style={{ fontSize: 12 }}>{MINERAL_LABEL[b.mineral]}</span>
                     </div>
                   ))}
                 </div>
@@ -337,10 +342,10 @@ export function ManifestStage() {
               <div key={b.mineral} style={{ textAlign: 'center', animation: `rise .7s ${k * 0.12}s ease both` }}>
                 <Crystal mineral={b.mineral} size={34} />
                 <div className="hero" style={{ fontSize: 20, marginTop: 8 }}>{MINERAL_LABEL[b.mineral]}</div>
-                <div className="num" style={{ color: 'var(--gilt)' }}>{Math.round((b.qty / tot) * 100)}% <span className="muted" style={{ fontSize: 10 }}>of BOM</span></div>
-                <div className="muted" style={{ fontSize: 11 }}>{MINERAL_GLOW[b.mineral].form}</div>
+                <div className="num" style={{ color: 'var(--gilt)' }}>{Math.round((b.qty / tot) * 100)}% <span className="muted" style={{ fontSize: 12 }}>of BOM</span></div>
+                <div className="muted" style={{ fontSize: 12.5 }}>{MINERAL_GLOW[b.mineral].form}</div>
                 {top && (
-                  <div style={{ fontSize: 11, marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, marginTop: 4 }}>
                     <span className="num" style={{ color: top.share >= 0.6 ? 'var(--ember)' : 'var(--aurora-white)' }}>{Math.round(top.share * 100)}%</span> from {top.country}
                     {b.mineral !== 'cobalt' && <span className="muted" title="Approximate; verify before release"> ≈</span>}
                   </div>
@@ -349,7 +354,7 @@ export function ManifestStage() {
             );
           })}
         </div>
-        <p className="muted" style={{ fontSize: 10, textAlign: 'center', marginTop: 16 }}>Top-producer shares: cobalt is sourced (Appendix A). The figures marked ≈ are approximate mine-production shares and should be verified before release.</p>
+        <p className="muted" style={{ fontSize: 12, textAlign: 'center', marginTop: 16 }}>Top-producer shares: cobalt is sourced (Appendix A). The figures marked ≈ are approximate mine-production shares and should be verified before release.</p>
         <div style={{ textAlign: 'center', marginTop: 8 }}>
           <Btn primary onClick={() => { startGame(); say('atlas'); go('atlas'); }}>Open the Site Atlas</Btn>
         </div>

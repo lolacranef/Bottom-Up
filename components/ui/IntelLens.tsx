@@ -44,7 +44,7 @@ export function IntelLens() {
         <div className="hero" style={{ fontSize: 24, fontStyle: 'italic' }}>The Intel Lens</div>
         <button className="tab" onClick={() => set({ intelOpen: false })}>Close</button>
       </div>
-      <p className="muted" style={{ fontSize: 12 }}>
+      <p className="muted" style={{ fontSize: 13 }}>
         Look up a <b>real</b> company in Sayari&apos;s knowledge graph. In-game suppliers are fictional. Everything shown here is
         Sayari&apos;s reported data, with definitions, and is not an accusation by this game.
       </p>
@@ -55,11 +55,11 @@ export function IntelLens() {
       {err && <p style={{ color: 'var(--ember)' }}>{err}</p>}
       {cands && !sum && (
         <div style={{ marginTop: 12 }}>
-          <div className="italiana" style={{ fontSize: 9 }}>Choose the right legal entity. Matches are never auto-merged.</div>
+          <div className="italiana" style={{ fontSize: 11 }}>Choose the right legal entity. Matches are never auto-merged.</div>
           {cands.length === 0 && <p className="muted">No matches.</p>}
           {cands.map((c) => (
             <button key={c.id} className="option" style={{ marginTop: 8 }} onClick={() => pick(c.id)}>
-              <span>{c.label}<br /><span className="muted mono" style={{ fontSize: 10 }}>{[c.type, c.country, ...(c.identifiers ?? [])].filter(Boolean).join(' · ')}</span></span>
+              <span>{c.label}<br /><span className="muted mono" style={{ fontSize: 12 }}>{[c.type, c.country, ...(c.identifiers ?? [])].filter(Boolean).join(' · ')}</span></span>
             </button>
           ))}
         </div>
@@ -67,14 +67,14 @@ export function IntelLens() {
       {sum && (
         <div style={{ marginTop: 14 }}>
           <div className="hero" style={{ fontSize: 18 }}>{sum.label}</div>
-          <div className="muted mono" style={{ fontSize: 10 }}>{sum.country} · retrieved {sum.retrieved} · source: Sayari</div>
+          <div className="muted mono" style={{ fontSize: 12 }}>{sum.country} · retrieved {sum.retrieved} · source: Sayari</div>
           {sum.flags.length === 0 && <p className="muted">Sayari reports no mapped risk flags for this entity.</p>}
           {sum.flags.map((f) => (
             <div key={f.id} style={{ marginTop: 10, borderLeft: '2px solid var(--violet-smoke)', paddingLeft: 10 }}>
-              <div className="mono" style={{ fontSize: 11 }}><span className="chip violet">{f.axis}</span> {f.id}</div>
-              <div style={{ fontSize: 12 }}>{f.label}</div>
-              {f.definition && <div className="muted" style={{ fontSize: 11 }}>{f.definition}</div>}
-              {f.id.includes('subtier') && <div className="muted" style={{ fontSize: 11 }}>“Subtier” means exposure somewhere upstream in the entity&apos;s supply network, not necessarily its own operations.</div>}
+              <div className="mono" style={{ fontSize: 12.5 }}><span className="chip violet">{f.axis}</span> {f.id}</div>
+              <div style={{ fontSize: 13 }}>{f.label}</div>
+              {f.definition && <div className="muted" style={{ fontSize: 12.5 }}>{f.definition}</div>}
+              {f.id.includes('subtier') && <div className="muted" style={{ fontSize: 12.5 }}>“Subtier” means exposure somewhere upstream in the entity&apos;s supply network, not necessarily its own operations.</div>}
             </div>
           ))}
           {sum.url && <p><a href={sum.url} target="_blank" rel="noreferrer">View in Sayari Graph ↗</a></p>}

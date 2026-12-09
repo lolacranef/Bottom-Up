@@ -50,8 +50,8 @@ function OptionRow({ id, selected, onClick, share }: { id: string; selected: boo
       aria-label={`${i.label}, cost ${i.cost}, ethics ${Math.round(v.E)}`}>
       <span style={{ fontSize: 13 }}>{i.label}{share !== undefined && share < 1 && <span className="chip gilt" style={{ marginLeft: 6 }}>{Math.round(share * 100)}%</span>}</span>
       <EBadge E={v.E} hidden={v.hiddenShown} />
-      <span className="muted" style={{ fontSize: 11 }}>{i.sub}{i.volatile && ' · ⟳'}</span>
-      <span className="num muted" style={{ fontSize: 11, textAlign: 'right' }}>cost {i.cost}{grade && ` · grade ${grade}`}</span>
+      <span className="muted" style={{ fontSize: 12.5 }}>{i.sub}{i.volatile && ' · ⟳'}</span>
+      <span className="num muted" style={{ fontSize: 12.5, textAlign: 'right' }}>cost {i.cost}{grade && ` · grade ${grade}`}</span>
     </button>
   );
 }
@@ -72,7 +72,7 @@ function Dossier({ id }: { id?: string }) {
       <div className="hero" style={{ fontSize: 20, fontStyle: 'italic' }}>{i.label}</div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <RiskRadar risk={v.risk} hidden={revealed && i.hidden ? addRisk(i.risk, i.hidden) : undefined} size={170} label={i.label} />
-        <div style={{ fontSize: 11, lineHeight: 1.7 }}>
+        <div style={{ fontSize: 12.5, lineHeight: 1.7 }}>
           {RISK_AXES.map((a) => (
             <div key={a} title={AXIS_LABELS[a]}>
               <span className="mono muted">{a}</span>{' '}
@@ -84,14 +84,14 @@ function Dossier({ id }: { id?: string }) {
       </div>
       <p className="narr" style={{ fontSize: 15, lineHeight: 1.45, margin: '6px 0' }}>{i.text}</p>
       {revealed && i.hidden && <p className="chip violet">Violet smoke: hidden subtier risk revealed</p>}
-      {!revealed && <p className="muted" style={{ fontSize: 11 }}>Subtier: unaudited. A Traceability Audit reveals what lies upstream.</p>}
+      {!revealed && <p className="muted" style={{ fontSize: 12.5 }}>Subtier: unaudited. A Traceability Audit reveals what lies upstream.</p>}
       {canCarto && <Btn small onClick={() => reveal(id)}>Cartographer: reveal hidden risk</Btn>}
       {i.sources && i.sources.length > 0 && (
         <div style={{ marginTop: 8 }}>
-          {i.sources.map((s) => <div key={s.url} style={{ fontSize: 10 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="muted">({s.date})</span></div>)}
+          {i.sources.map((s) => <div key={s.url} style={{ fontSize: 12 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="muted">({s.date})</span></div>)}
         </div>
       )}
-      {i.verify && !i.text.includes('verify') && <p className="muted" style={{ fontSize: 10 }}>Stated from general knowledge; flagged for verification.</p>}
+      {i.verify && !i.text.includes('verify') && <p className="muted" style={{ fontSize: 12 }}>Stated from general knowledge; flagged for verification.</p>}
     </div>
   );
 }
@@ -99,7 +99,7 @@ function Dossier({ id }: { id?: string }) {
 function Panel({ title, chapter, children, width = 500 }: { title: string; chapter: string; children: React.ReactNode; width?: number }) {
   return (
     <div className="glass scroll" style={{ position: 'absolute', right: 22, top: 78, bottom: 48, width, padding: 22, animation: 'rise .7s ease both' }}>
-      <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>{chapter}</div>
+      <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>{chapter}</div>
       <h2 className="hero" style={{ fontSize: 30, margin: '2px 0 10px', fontStyle: 'italic' }}>{title}</h2>
       {children}
     </div>
@@ -180,7 +180,7 @@ function SitePicker() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 8px' }}>
         <Crystal mineral={mineral} size={16} />
-        <span className="muted" style={{ fontSize: 12 }}>{MINERAL_GLOW[mineral].form}. Choose a site, or blend two for diversification.</span>
+        <span className="muted" style={{ fontSize: 13 }}>{MINERAL_GLOW[mineral].form}. Choose a site, or blend two for diversification.</span>
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {sitesFor(mineral).map((s) => {
@@ -212,7 +212,7 @@ export function AtlasStage() {
     <div className="stage">
       <Footer>
         <BudgetAndAudit />
-        <span className="muted" style={{ fontSize: 11 }}>Chain E <span className="num">{Math.round(draftE(draft, h?.revealed))}</span></span>
+        <span className="muted" style={{ fontSize: 12.5 }}>Chain E <span className="num">{Math.round(draftE(draft, h?.revealed))}</span></span>
         <Btn primary small disabled={!allSites || draftCost() > TUNING.roundBudget} onClick={() => go('extraction')}>Strike the veins</Btn>
       </Footer>
       <Panel chapter="V · The Site Atlas" title="Where will you open the earth?">
@@ -273,11 +273,11 @@ export function ExtractionStage() {
   return (
     <div className="stage">
       <div className="glass" style={{ position: 'absolute', left: '50%', bottom: 60, transform: 'translateX(-50%)', width: 640, padding: 24, textAlign: 'center' }}>
-        <div className="italiana" style={{ fontSize: 10, color: 'var(--gilt)' }}>VI · Extraction · {k + 1} / {sites.length}</div>
+        <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>VI · Extraction · {k + 1} / {sites.length}</div>
         <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{site.name}</div>
         <p className="narr" style={{ fontSize: 17, color: copy.sober ? 'var(--muted)' : undefined }}>{copy.scene}</p>
-        {E >= 70 && !copy.sober && <p className="muted" style={{ fontSize: 12 }}>Restored green terraces, worker safety lights and a community water monitor stand at the edge of the pit.</p>}
-        {E < 40 && !copy.sober && <p style={{ fontSize: 12, color: 'var(--ember)' }}>Smoke hangs low. The safety lights are off.</p>}
+        {E >= 70 && !copy.sober && <p className="muted" style={{ fontSize: 13 }}>Restored green terraces, worker safety lights and a community water monitor stand at the edge of the pit.</p>}
+        {E < 40 && !copy.sober && <p style={{ fontSize: 13, color: 'var(--ember)' }}>Smoke hangs low. The safety lights are off.</p>}
         {!copy.sober && !done && (
           <button
             className="btn primary"
@@ -322,7 +322,7 @@ function RefinerPicker() {
           </button>
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 12 }}>China dominates processing for most critical minerals. That makes it the cheap, fast choice, and it carries export-control exposure.</p>
+      <p className="muted" style={{ fontSize: 13 }}>China dominates processing for most critical minerals. That makes it the cheap, fast choice, and it carries export-control exposure.</p>
       <div style={{ display: 'grid', gap: 8 }}>
         {refinersFor(m).map((r) => <OptionRow key={r.id} id={r.id} selected={chosen === r.id} onClick={() => set({ focus: r.id })} />)}
       </div>
@@ -390,11 +390,11 @@ function PassagePicker() {
   const h = useHuman();
   return (
     <>
-      <div className="italiana" style={{ fontSize: 10 }}>Carrier</div>
+      <div className="italiana" style={{ fontSize: 12 }}>Carrier</div>
       <div style={{ display: 'grid', gap: 8, margin: '8px 0 14px' }}>
         {CARRIERS.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.carrier === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.carrier = r.id; }); }} />)}
       </div>
-      <div className="italiana" style={{ fontSize: 10 }}>Route</div>
+      <div className="italiana" style={{ fontSize: 12 }}>Route</div>
       <div style={{ display: 'grid', gap: 8, margin: '8px 0' }}>
         {ROUTES.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.route === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.route = r.id; }); }} />)}
       </div>
@@ -435,7 +435,7 @@ export function AdjustStage() {
     <div className="stage">
       <Footer>
         <BudgetAndAudit />
-        <span className="muted" style={{ fontSize: 11 }}>{changed.length} switch{changed.length === 1 ? '' : 'es'} · <span className="num">−{changed.length * TUNING.switchCost}</span></span>
+        <span className="muted" style={{ fontSize: 12.5 }}>{changed.length} switch{changed.length === 1 ? '' : 'es'} · <span className="num">−{changed.length * TUNING.switchCost}</span></span>
         <Btn small onClick={() => set({ draft: cloneChain(h.chain) })} disabled={!changed.length}>Hold</Btn>
         <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('market')}>Commit round {g.round}</Btn>
       </Footer>

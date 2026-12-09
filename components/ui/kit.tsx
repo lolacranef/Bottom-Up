@@ -22,9 +22,9 @@ export function Btn({ children, onClick, primary, small, disabled, title, classN
 
 export const Divider = ({ label }: { label?: string }) => (
   <div className="divider" aria-hidden>
-    <span style={{ fontSize: 9 }}>◆</span>
-    {label && <span className="italiana" style={{ fontSize: 10 }}>{label}</span>}
-    {label && <span style={{ fontSize: 9 }}>◆</span>}
+    <span style={{ fontSize: 11 }}>◆</span>
+    {label && <span className="italiana" style={{ fontSize: 12 }}>{label}</span>}
+    {label && <span style={{ fontSize: 11 }}>◆</span>}
   </div>
 );
 
@@ -34,7 +34,7 @@ export function EBadge({ E, hidden }: { E: number; hidden?: boolean }) {
   return (
     <span className={`chip ${cls}`} aria-label={`Ethics ${Math.round(E)}`}>
       <span aria-hidden>{icon}</span>
-      <span className="num" style={{ fontSize: 11 }}>E {Math.round(E)}</span>
+      <span className="num" style={{ fontSize: 12.5 }}>E {Math.round(E)}</span>
     </span>
   );
 }
@@ -133,8 +133,8 @@ export function BudgetBar({ cost, budget }: { cost: number; budget: number }) {
   const pct = Math.min(100, (cost / budget) * 100);
   return (
     <div style={{ width: 340 }} aria-label={`Round budget: ${Math.round(cost)} of ${budget}`}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }} className="muted">
-        <span className="italiana" style={{ fontSize: 10 }}>Round budget</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }} className="muted">
+        <span className="italiana" style={{ fontSize: 12 }}>Round budget</span>
         <span className="num" style={{ color: over ? 'var(--ember)' : 'var(--gilt)' }}>{Math.round(cost)} / {budget}</span>
       </div>
       <div style={{ height: 6, borderRadius: 6, background: 'rgba(234,248,255,.08)', overflow: 'hidden', marginTop: 6 }}>

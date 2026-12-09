@@ -38,13 +38,13 @@ export function HUD() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, pointerEvents: 'auto' }}>
           {house && <Sigil name={house} size={40} />}
           <div>
-            <div className="hero" style={{ fontSize: 18, fontStyle: 'italic' }}>{house || 'PROVENANCE'}</div>
-            {game && <div className="italiana muted" style={{ fontSize: 9 }}>{game.product.name}</div>}
+            {house ? <div className="hero" style={{ fontSize: 19, fontStyle: 'italic' }}>{house}</div> : <div className="wordmark" style={{ fontSize: 18, color: 'var(--gilt)' }}>Provenance</div>}
+            {game && <div className="italiana muted" style={{ fontSize: 11 }}>{game.product.name}</div>}
           </div>
         </div>
         {inGame && game && (
           <div className="glass" style={{ padding: '8px 18px', display: 'flex', gap: 22, alignItems: 'center', pointerEvents: 'auto' }}>
-            <span className="italiana" style={{ fontSize: 10 }}>Round <span className="num">{Math.min(game.round, game.config.rounds)}</span> / {game.config.rounds}</span>
+            <span className="italiana" style={{ fontSize: 12 }}>Round <span className="num">{Math.min(game.round, game.config.rounds)}</span> / {game.config.rounds}</span>
             {rows.find((r) => r.human) && (
               <>
                 <Stat label="Cash" v={fmt(rows.find((r) => r.human)!.cash)} color="var(--gilt)" />
@@ -67,8 +67,8 @@ export function HUD() {
 
       {board && game && (
         <div className="glass" style={{ position: 'fixed', top: 78, left: '50%', transform: 'translateX(-50%)', padding: 16, zIndex: 6, minWidth: 460 }}>
-          <div className="italiana" style={{ fontSize: 10, marginBottom: 8 }}>Live Ledger: Cash vs Enduring Value (projected)</div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <div className="italiana" style={{ fontSize: 12, marginBottom: 8 }}>Live Ledger: Cash vs Enduring Value (projected)</div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead><tr className="muted"><th align="left">House</th><th align="right">Cash</th><th align="right">EV</th><th align="right">E (visible)</th></tr></thead>
             <tbody>
               {[...rows].sort((a, b) => b.cash - a.cash).map((r) => (
@@ -89,7 +89,7 @@ export function HUD() {
         <div className="glass" style={{ position: 'fixed', left: 22, bottom: 56, maxWidth: 360, padding: '12px 16px', display: 'flex', gap: 12, zIndex: 5, alignItems: 'flex-start' }} aria-live="polite">
           <div style={{ fontSize: 28, color: envoy.color, textShadow: `0 0 18px ${envoy.color}`, animation: 'pulse 3s infinite' }} aria-hidden>{envoy.glyph}</div>
           <div>
-            <div className="italiana" style={{ fontSize: 9, color: envoy.color }}>{envoy.name}</div>
+            <div className="italiana" style={{ fontSize: 11, color: envoy.color }}>{envoy.name}</div>
             <div className="narr" style={{ fontSize: 15, lineHeight: 1.3 }}>{line || envoy.perk}</div>
           </div>
         </div>
@@ -102,7 +102,7 @@ export function HUD() {
 
 const Stat = ({ label, v, color }: { label: string; v: string; color: string }) => (
   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-    <span className="italiana muted" style={{ fontSize: 8 }}>{label}</span>
+    <span className="italiana muted" style={{ fontSize: 10 }}>{label}</span>
     <span className="num" style={{ color, fontSize: 15 }}>{v}</span>
   </span>
 );
@@ -122,8 +122,8 @@ function Ticker() {
   const text = items.map((i) => `${i.topic.toUpperCase()} · ${i.title}`).join('     ◆     ');
   return (
     <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, height: 34, borderTop: '1px solid var(--hair)', background: 'rgba(7,7,11,.75)', overflow: 'hidden', zIndex: 4, display: 'flex', alignItems: 'center' }}>
-      <span className="italiana" style={{ fontSize: 9, padding: '0 14px', color: live && wire.length ? 'var(--veyra-teal)' : 'var(--gilt)', whiteSpace: 'nowrap', position: 'relative', zIndex: 1, background: '#07070B', alignSelf: 'stretch', display: 'flex', alignItems: 'center', borderRight: '1px solid var(--hair)' }}>{live && wire.length ? '● The Wire: live' : 'The Wire: sourced'}</span>
-      <div className="mono" style={{ whiteSpace: 'nowrap', fontSize: 11, animation: 'ticker 120s linear infinite', color: 'var(--muted)' }}>{text}     ◆     {text}</div>
+      <span className="italiana" style={{ fontSize: 11, padding: '0 14px', color: live && wire.length ? 'var(--veyra-teal)' : 'var(--gilt)', whiteSpace: 'nowrap', position: 'relative', zIndex: 1, background: '#07070B', alignSelf: 'stretch', display: 'flex', alignItems: 'center', borderRight: '1px solid var(--hair)' }}>{live && wire.length ? '● The Wire: live' : 'The Wire: sourced'}</span>
+      <div className="mono" style={{ whiteSpace: 'nowrap', fontSize: 12.5, animation: 'ticker 120s linear infinite', color: 'var(--muted)' }}>{text}     ◆     {text}</div>
       <style>{`@keyframes ticker { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
     </div>
   );
