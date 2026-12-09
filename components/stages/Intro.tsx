@@ -31,22 +31,24 @@ export function Threshold() {
   };
   return (
     <div className="stage" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: '9vh' }}>
+      <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(5,5,9,0) 30%, rgba(5,5,9,.72) 52%, rgba(5,5,9,.92) 72%, rgba(5,5,9,.96) 100%)' }} />
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <h1 className="wordmark molten" style={{ fontSize: 'clamp(52px, 9vw, 128px)', margin: 0, lineHeight: 1, filter: 'drop-shadow(0 0 28px rgba(217,178,107,.35))' }}>Provenance</h1>
       <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'var(--gilt)', margin: '6px 0 2px', width: 'min(520px, 70vw)' }}>
         <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, transparent, var(--gilt))' }} />
         <span style={{ fontSize: 12 }}>◆</span>
         <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, var(--gilt), transparent)' }} />
       </div>
-      <div className="narr" style={{ fontSize: 24, fontStyle: 'italic' }}>A Game of Luminous Supply</div>
-      <p className="narr" style={{ maxWidth: 600, textAlign: 'center', fontSize: 18, lineHeight: 1.55, color: 'rgba(234,248,255,.85)' }}>
+      <div className="narr" style={{ fontSize: 26, fontStyle: 'italic', color: '#F4E6C4', textShadow: '0 2px 14px rgba(0,0,0,.9)' }}>A Game of Luminous Supply</div>
+      <p className="narr" style={{ maxWidth: 600, textAlign: 'center', fontSize: 19, lineHeight: 1.6, color: '#F3F7FA', textShadow: '0 1px 2px rgba(0,0,0,.95), 0 0 18px rgba(0,0,0,.85)' }}>
         Build a product from the bedrock up. Choose where the earth is opened, who refines it, who forges it, and which seas carry it.
         Every choice glows, or bleeds. Rivals are watching. The market remembers.
       </p>
       <div style={{ display: 'flex', gap: 12, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
         <Btn primary onClick={() => enter(false)}>Enter Solo</Btn>
         <Btn onClick={() => enter(true)} title="Seeded daily scenario: the same events for everyone">Daily Expedition</Btn>
-        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Open a Salon</Btn>
-        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Join a Salon</Btn>
+        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Open a Salon · Soon</Btn>
+        <Btn disabled title="Multiplayer server not yet deployed (roadmap phase 6)">Join a Salon · Soon</Btn>
       </div>
       <div className="glass" style={{ marginTop: 22, padding: '12px 18px', display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
         <label className="italiana" style={{ fontSize: 12 }}>Difficulty&nbsp;
@@ -65,6 +67,7 @@ export function Threshold() {
         {!process.env.NEXT_PUBLIC_STATIC && <label className="italiana" style={{ fontSize: 12, cursor: 'pointer' }}>
           <input type="checkbox" checked={settings.liveIntel} onChange={(e) => setSettings({ liveIntel: e.target.checked })} /> Live Intelligence
         </label>}
+      </div>
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ import { ProductHero } from './ProductHero';
 import { chainComponents, eChainOf } from '@/engine/scoring';
 
 const RIG: Record<Stage, { dist: number; dim: number; auto: boolean; offset?: [number, number] }> = {
-  threshold: { dist: 7.2, dim: 1, auto: true },
+  threshold: { dist: 7.2, dim: 0.7, auto: true },
   envoy: { dist: 9.5, dim: 0.35, auto: true, offset: [0, -1.2] },
   house: { dist: 9.5, dim: 0.35, auto: true, offset: [0, -1.2] },
   draw: { dist: 10, dim: 0.3, auto: true, offset: [0, -1.2] },
