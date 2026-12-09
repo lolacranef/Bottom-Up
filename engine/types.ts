@@ -199,6 +199,8 @@ export interface EventHit {
   eventId: string;
   playerId: string;
   exposure: number;
+  /** Damage multiplier from the true risk of the suppliers involved (1 = normal). */
+  severity?: number;
   loss: number;
   notes: string[];
 }

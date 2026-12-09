@@ -10,8 +10,8 @@ import { TUNING, allocationEfficiency, brandPremium, chainComponents, eChainOf }
 import { POOLS, type MarketAllocation, type Pool } from '@/engine/types';
 import { audio } from '@/lib/audio';
 import { useGame } from '@/lib/store';
-import { CountUp, Divider, Sigil, ethicsVerdict } from '../ui/kit';
-import { EnvoyFigure } from '../ui/Companion';
+import { CountUp, Divider, RISK_PLAIN, Sigil, ethicsVerdict } from '../ui/kit';
+import { EnvoyFigure, priceVsAverage } from '../ui/Companion';
 import { Investigation, findingsSummary } from '../ui/Investigation';
 import { EVENT_PLACE, Vista, vistaFor, type EventKind } from '../vista/Vista';
 
@@ -386,6 +386,34 @@ export function MarketStage() {
 }
 
 // ───────── Crises: three real-world problems, one at a time ─────────
+const sevColor = (k: number) => (k >= 1.3 ? '#FF6A55' : k >= 0.95 ? '#FFD36B' : '#3CF2D6');
+
+/** Shows how hard this problem hits you, and why: the risk you signed on to when you picked cheaper suppliers. */
+function SeverityMeter({ c }: { c: { severity: { sev: number; worst?: { optionId: string; label: string }; axis?: keyof typeof RISK_PLAIN; risk: number } } }) {
+  const { sev, worst, axis, risk } = c.severity;
+  if (!worst || !axis) return null;
+  const name = worst.label.split(':')[0].split(' (')[0];
+  const rel = priceVsAverage(worst.optionId);
+  const price = Math.abs(rel) < 0.06 ? 'about average price' : rel < 0 ? `${Math.round(-rel * 100)}% cheaper than average` : `${Math.round(rel * 100)}% pricier than average`;
+  const col = sevColor(sev);
+  const fill = Math.min(1, (sev - 0.4) / 1.4);
+  const verdict = sev >= 1.3 ? 'You took on a lot of risk here, so this hits you hard.' : sev >= 0.95 ? 'A normal-sized hit.' : 'You chose a careful supplier, so the damage is smaller.';
+  return (
+    <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(234,248,255,.12)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={{ fontSize: 14, fontWeight: 700 }}>How hard it hits you</span>
+        <div style={{ flex: 1, height: 10, borderRadius: 6, background: 'linear-gradient(90deg, rgba(60,242,214,.25), rgba(255,211,107,.25), rgba(255,106,85,.25))', position: 'relative' }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, borderRadius: 6, background: col, transition: 'width .8s ease' }} />
+        </div>
+        <span className="num" style={{ color: col, fontWeight: 800, fontSize: 18 }}>×{sev.toFixed(1)}</span>
+      </div>
+      <div style={{ fontSize: 14.5, marginTop: 6, lineHeight: 1.45 }}>
+        <b>{name}</b> was {price}, and its real {RISK_PLAIN[axis].name.toLowerCase()} risk is <b style={{ color: col }}>{Math.round(risk)}/100</b>. {verdict}
+      </div>
+    </div>
+  );
+}
+
 function plainNote(n: string): string {
   return n
     .replace(/^Supply cut on (.*)$/, 'Lost supply of $1')
@@ -485,10 +513,11 @@ export function EventStage() {
             <div style={{ padding: '10px 14px', borderRadius: 10, background: c.exposed && !ev.positive ? 'rgba(255,77,61,.12)' : 'rgba(60,242,214,.08)', border: `1px solid ${c.exposed && !ev.positive ? 'rgba(255,106,85,.5)' : 'rgba(60,242,214,.4)'}` }}>
               <div style={{ fontWeight: 700, fontSize: 17 }}>{ev.positive ? (c.exposed ? 'Good news: you qualify.' : 'You don’t qualify this time.') : c.exposed ? 'This affects you.' : 'This doesn’t touch your supply chain.'}</div>
               {c.exposed && !ev.positive && !ev.deterministic && <div style={{ fontSize: 15, marginTop: 4 }}>Your suppliers involved: <b>{yourStuff.join(', ')}</b></div>}
+              {c.exposed && !ev.positive && !ev.deterministic && <SeverityMeter c={c} />}
               {c.exposed && ev.deterministic && !ev.positive && <div style={{ fontSize: 15, marginTop: 4 }}>Your chain’s real ethics score is below the new legal standard of 70.</div>}
               {c.botHits.length > 0 && (
                 <div style={{ fontSize: 14, marginTop: 6, color: 'rgba(234,248,255,.85)' }}>
-                  {c.botHits.map((x) => <div key={x.playerId}>{ev.positive ? '✦' : '▲'} <b>{g.players.find((p) => p.id === x.playerId)?.house}</b> {ev.positive ? 'benefits' : 'was hit'}: {x.notes.map(plainNote).join('; ') || 'affected'}</div>)}
+                  {c.botHits.map((x) => <div key={x.playerId}>{ev.positive ? '✦' : '▲'} <b>{g.players.find((p) => p.id === x.playerId)?.house}</b> {ev.positive ? 'benefits' : 'was hit'}{!ev.positive && x.severity && x.severity !== 1 ? <span style={{ color: sevColor(x.severity) }}> (damage ×{x.severity.toFixed(1)})</span> : null}: {x.notes.map(plainNote).join('; ') || 'affected'}</div>)}
                 </div>
               )}
               {c.botHits.length === 0 && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>No competitor was {ev.positive ? 'eligible' : 'hit'}.</div>}

@@ -10,7 +10,7 @@ import {
   type ChainMods, type Component,
 } from './scoring';
 import {
-  POOLS, type BotArchetype, type Chain, type EnvoyId, type EventHit, type GameConfig, type Mineral, type PlayerState, type Pool, type Product,
+  POOLS, type BotArchetype, type Chain, type EnvoyId, type EventHit, type GameConfig, type Mineral, type PlayerState, type Pool, type Product, type RiskAxis,
 } from './types';
 
 export interface GameState {
@@ -209,6 +209,17 @@ export function exposureOf(ev: EventDef, comps: Component[]): { exposure: number
   return { exposure: Math.min(1, share * (0.4 + 0.8 * risk)), matched };
 }
 
+/** How hard an event hits you: driven by the true risk of the riskiest supplier it touches.
+ *  Cheap, high-risk suppliers turn the same headline into a much bigger loss. ~×0.6 (clean) to ×1.8 (worst). */
+export function severityDetail(ev: EventDef, matched: Component[]): { sev: number; worst?: Component; axis?: RiskAxis; risk: number } {
+  if (ev.positive || ev.deterministic || matched.length === 0) return { sev: 1, risk: 0 };
+  const axes = (ev.axis.length ? ev.axis : ['CON', 'LAB', 'ENV', 'SAN', 'GOV', 'CHK']) as RiskAxis[];
+  let worst: Component | undefined, axis: RiskAxis | undefined, risk = -1;
+  for (const c of matched) for (const ax of axes) if (c.riskTrue[ax] > risk) { risk = c.riskTrue[ax]; worst = c; axis = ax; }
+  return { sev: Math.round((0.4 + 1.4 * risk / 100) * 100) / 100, worst, axis, risk };
+}
+export const severityOf = (ev: EventDef, matched: Component[]) => severityDetail(ev, matched).sev;
+
 export function drawEventIds(g: GameState): string[] {
   const rng = gameRng(g, `draw:${g.round}`);
   const n = rng() < 0.45 ? 2 : 1;
@@ -248,10 +259,11 @@ export function resolveEvents(g: GameState, ids = drawEventIds(g), only?: (p: Pl
       }
       if (!fire) continue;
       const before = p.pendingCosts;
-      const notes = applyEffects(g, p, ev, matched, eTrue);
+      const severity = severityOf(ev, matched);
+      const notes = applyEffects(g, p, ev, matched, eTrue, severity);
       if (!ev.positive) p.eventsSuffered.push(id);
       p.history[p.history.length - 1]?.events.push(id);
-      hits.push({ eventId: id, playerId: p.id, exposure, loss: p.pendingCosts - before, notes });
+      hits.push({ eventId: id, playerId: p.id, exposure, severity, loss: p.pendingCosts - before, notes });
     }
   }
   g.drawn.push({ round: g.round, eventIds: ids, hits });
@@ -259,9 +271,10 @@ export function resolveEvents(g: GameState, ids = drawEventIds(g), only?: (p: Pl
   return { eventIds: ids, hits };
 }
 
-export function applyEffects(g: GameState, p: PlayerState, ev: EventDef, matched: Component[], eTrue: number): string[] {
+export function applyEffects(g: GameState, p: PlayerState, ev: EventDef, matched: Component[], eTrue: number, severity = 1): string[] {
   const notes: string[] = [];
-  const envScale = perk(p, 'ironbloom') && ev.axis.includes('ENV') ? 0.8 : 1;
+  const k = ev.positive ? 1 : severity;
+  const envScale = (perk(p, 'ironbloom') && ev.axis.includes('ENV') ? 0.8 : 1) * k;
   const matchedMinerals = Array.from(new Set(matched.map((c) => c.mineral).filter(Boolean))) as Mineral[];
   const mineralShare = (m: Mineral) => {
     const ms = matched.filter((c) => c.mineral === m);
@@ -276,30 +289,30 @@ export function applyEffects(g: GameState, p: PlayerState, ev: EventDef, matched
     switch (e.kind) {
       case 'supplyCut': {
         if (e.mineral === 'matched') {
-          for (const m of matchedMinerals) p.supplyCuts.push({ mineral: m, cut: e.cut * mineralShare(m), rounds: e.rounds });
+          for (const m of matchedMinerals) p.supplyCuts.push({ mineral: m, cut: Math.min(1, e.cut * k * mineralShare(m)), rounds: e.rounds });
           if (matchedMinerals.length) notes.push(`Supply cut on ${matchedMinerals.join(', ')}`);
         } else if (e.mineral === 'all') {
-          p.supplyCuts.push({ mineral: 'all', cut: e.cut, rounds: e.rounds });
-          notes.push(`Throughput −${Math.round(e.cut * 100)}%`);
+          p.supplyCuts.push({ mineral: 'all', cut: Math.min(1, e.cut * k), rounds: e.rounds });
+          notes.push(`Throughput −${Math.round(Math.min(1, e.cut * k) * 100)}%`);
         } else {
-          p.supplyCuts.push({ mineral: e.mineral, cut: e.cut * mineralShare(e.mineral), rounds: e.rounds });
-          notes.push(`${e.mineral} supply −${Math.round(e.cut * mineralShare(e.mineral) * 100)}%`);
+          p.supplyCuts.push({ mineral: e.mineral, cut: Math.min(1, e.cut * k * mineralShare(e.mineral)), rounds: e.rounds });
+          notes.push(`${e.mineral} supply −${Math.round(Math.min(1, e.cut * k * mineralShare(e.mineral)) * 100)}%`);
         }
         break;
       }
-      case 'priceShock': p.opexMod.push({ mod: e.mod, rounds: e.rounds }); notes.push(`Spot prices +${Math.round(e.mod * 100)}% on costs`); break;
+      case 'priceShock': p.opexMod.push({ mod: e.mod * k, rounds: e.rounds }); notes.push(`Spot prices +${Math.round(e.mod * k * 100)}% on costs`); break;
       case 'marketLock': p.marketLocks[e.pool] = Math.max(p.marketLocks[e.pool] ?? 0, e.rounds); notes.push(`${e.pool} market closed for ${e.rounds} rounds`); break;
-      case 'demandCut': p.demandMods[e.pool] = { mod: e.mod, rounds: e.rounds }; notes.push(`${e.pool} demand −${Math.round(e.mod * 100)}%`); break;
-      case 'brandHit': p.brandHit.push({ mod: e.mod, rounds: e.rounds }); notes.push(`Brand premium −${Math.round(e.mod * 100)} pts`); break;
+      case 'demandCut': p.demandMods[e.pool] = { mod: Math.min(1, e.mod * k), rounds: e.rounds }; notes.push(`${e.pool} demand −${Math.round(Math.min(1, e.mod * k) * 100)}%`); break;
+      case 'brandHit': p.brandHit.push({ mod: e.mod * k, rounds: e.rounds }); notes.push(`Brand premium −${Math.round(e.mod * k * 100)} pts`); break;
       case 'oneOffCost': p.pendingCosts += e.amount * envScale; notes.push(`${e.label}: −${Math.round(e.amount * envScale)}`); break;
       case 'costFraction': { const c = roundCost(g, p) * e.fraction * envScale; p.pendingCosts += c; notes.push(`${e.label}: −${Math.round(c)}`); break; }
       case 'cargoLoss': {
-        if (gameRng(g, `cargo:${g.round}:${p.id}`)() < e.chance) { p.supplyCuts.push({ mineral: 'all', cut: e.fraction, rounds: 1 }); notes.push(`Cargo lost: −${Math.round(e.fraction * 100)}% units`); }
+        if (gameRng(g, `cargo:${g.round}:${p.id}`)() < Math.min(0.95, e.chance * k)) { p.supplyCuts.push({ mineral: 'all', cut: Math.min(1, e.fraction * k), rounds: 1 }); notes.push(`Cargo lost: −${Math.round(Math.min(1, e.fraction * k) * 100)}% units`); }
         break;
       }
       case 'capexSeized': {
         const ids = new Set(matched.filter((c) => c.kind === 'site').map((c) => c.optionId));
-        const lost = capexOf(p.chain, g.product, (id) => ids.has(id)) * e.fraction;
+        const lost = capexOf(p.chain, g.product, (id) => ids.has(id)) * Math.min(1, e.fraction * k);
         p.pendingCosts += lost; p.capexLost += lost; notes.push(`Capex seized: −${Math.round(lost)}`);
         break;
       }

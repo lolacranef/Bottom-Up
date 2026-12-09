@@ -15,13 +15,13 @@ import { audio } from '@/lib/audio';
 import { useGame } from '@/lib/store';
 import { RISK_PLAIN } from './kit';
 import { AuditButton } from './AuditModal';
-import { Assayer, BrokerOfShadows, GlassOracle, Ironbloom, LanternFox, LeviathanPilot, MothSovereign } from './EnvoyArt';
+import { Cartographer, Assayer, BrokerOfShadows, GlassOracle, Ironbloom, LanternFox, LeviathanPilot, MothSovereign } from './EnvoyArt';
 import { info } from '../stages/info';
 
 const COMPANION_W = 340;
 
 const ART: Partial<Record<Envoy['id'], (p: { envoy: Envoy; charging: boolean }) => React.ReactElement>> = {
-  lantern_fox: LanternFox, glass_oracle: GlassOracle, leviathan_pilot: LeviathanPilot, ironbloom: Ironbloom,
+  cartographer: Cartographer, lantern_fox: LanternFox, glass_oracle: GlassOracle, leviathan_pilot: LeviathanPilot, ironbloom: Ironbloom,
   assayer: Assayer, moth_sovereign: MothSovereign, broker_of_shadows: BrokerOfShadows,
 };
 
@@ -54,6 +54,15 @@ function alternatives(id: string): string[] {
   if (p?.kind === 'carrier') return CARRIERS.map((x) => x.id);
   if (ROUTE_BY_ID[id]) return ROUTES.map((x) => x.id);
   return [id];
+}
+
+/** How an option's price compares with the average for the same step (−0.2 = 20% cheaper). */
+export function priceVsAverage(id: string): number {
+  const i = info(id);
+  if (!i) return 0;
+  const alts = alternatives(id).filter((x) => info(x));
+  const avg = alts.reduce((t, x) => t + info(x)!.cost, 0) / (alts.length || 1);
+  return avg ? i.cost / avg - 1 : 0;
 }
 
 function pseudoComponent(id: string): Component | undefined {
@@ -91,7 +100,9 @@ export function useAdvice(id?: string) {
   else if (cheaper && E >= 60) { const c = info(cheaper)!; tip = `This is one of the cleanest picks. If money is tight, ${c.label.split(':')[0]} is ${Math.round((1 - c.cost / i.cost) * 100)}% cheaper and still scores ${Math.round(vis(cheaper))}.`; }
   else if (E >= 60) tip = 'This is one of the cleanest choices for this step.';
   const unchecked = !known;
-  return { i, E, price, worry, threats, tip, unchecked };
+  const hit = Math.round((0.4 + 1.4 * risk[worst] / 100) * 10) / 10;
+  const hitSize = hit >= 1.3 ? `If something goes wrong here, your losses are about ×${hit.toFixed(1)} the normal size. The low price comes with that risk.` : hit >= 0.95 ? '' : `If something goes wrong here, your losses are smaller than usual (×${hit.toFixed(1)}).`;
+  return { i, E, price, worry, threats, tip, unchecked, hitSize, hit };
 }
 function CartographerFigure({ envoy, charging = false, size = 230 }: { envoy: Envoy; charging?: boolean; size?: number }) {
   const c = envoy.color;
@@ -263,6 +274,7 @@ export function Companion() {
                 <div style={{ fontWeight: 700, fontSize: 15.5 }}>{adv.i.label.split(':')[0]}</div>
                 <div style={{ marginTop: 2 }}>{adv.price}</div>
                 <div style={{ marginTop: 6 }}><b style={{ color: adv.worry.title === 'Low risk' ? 'var(--veyra-teal)' : 'var(--ember)' }}>{adv.worry.title}.</b> {adv.worry.text}</div>
+                {adv.hitSize && <div style={{ marginTop: 6, color: adv.hit >= 1.3 ? '#FF9A85' : 'var(--veyra-teal)' }}>{adv.hitSize}</div>}
                 {adv.threats.length > 0 && <div style={{ marginTop: 6 }}><b>Could be hit by:</b> {adv.threats.join('; ')}.</div>}
                 {adv.tip && <div style={{ marginTop: 6, color: '#BFF8EC' }}>💡 {adv.tip}</div>}
                 {adv.unchecked && !isCarto && <div className="muted" style={{ marginTop: 6, fontSize: 13.5 }}>Not checked yet: suppliers sometimes hide problems. An audit will tell you.</div>}

@@ -6,7 +6,7 @@ import { CARRIERS, FORGES, PROCESSOR_BY_ID, ROUTES, ROUTE_BY_ID, refinersFor } f
 import { SITE_BY_ID, sitesFor } from './data/sites';
 import { addRisk, ethicsOf } from './risk';
 import { TUNING, chainComponents, eChainOf, type Component } from './scoring';
-import { applyEffects, componentsOf, exposureOf, gameRng, perk, playerMods, resolveEvents, type GameState } from './game';
+import { applyEffects, componentsOf, exposureOf, gameRng, perk, playerMods, resolveEvents, severityDetail, type GameState } from './game';
 import { POOLS, type EventHit, type Mineral, type PlayerState, type Pool, type RiskAxis } from './types';
 
 /** Game money is shown as dollars: 1 point = $10k. */
@@ -48,7 +48,8 @@ export const PLAIN: Record<string, { title: string; what: string; real: string }
   E16: { title: 'Recycling gets cheaper', what: 'A new recycling process makes recovered metals cheaper. Companies that use recycled materials save money.', real: 'Battery recycling capacity is scaling up quickly worldwide.' },
 };
 
-export interface Crisis { eventId: string; kind: CrisisKind; exposed: boolean; matched: Component[]; botHits: EventHit[] }
+export interface Severity { sev: number; worst?: Component; axis?: RiskAxis; risk: number }
+export interface Crisis { eventId: string; kind: CrisisKind; exposed: boolean; matched: Component[]; botHits: EventHit[]; severity: Severity }
 
 function humanHit(ev: EventDef, comps: Component[], p: PlayerState): { exposed: boolean; matched: Component[] } {
   if (ev.deterministic) {
@@ -74,7 +75,7 @@ export function planCrises(g: GameState, n = 3): Crisis[] {
   if (chosen.length < n) chosen.push(...exposed.slice(2, 2 + n - chosen.length));
   chosen.sort((a, b) => a.r - b.r);
   const res = resolveEvents(g, chosen.map((c) => c.ev.id), (p) => p.isBot);
-  return chosen.map((c) => ({ eventId: c.ev.id, kind: CRISIS_KIND[c.ev.id] ?? 'government', exposed: c.hit.exposed, matched: c.hit.matched, botHits: res.hits.filter((x) => x.eventId === c.ev.id) }));
+  return chosen.map((c) => ({ eventId: c.ev.id, kind: CRISIS_KIND[c.ev.id] ?? 'government', exposed: c.hit.exposed, matched: c.hit.matched, botHits: res.hits.filter((x) => x.eventId === c.ev.id), severity: c.hit.exposed ? severityDetail(c.ev, c.hit.matched) : { sev: 1, risk: 0 } }));
 }
 
 // ───────── investigation findings ─────────
@@ -137,7 +138,7 @@ const suffer = (p: PlayerState, id: string) => { p.eventsSuffered.push(id); p.hi
 
 function base(g: GameState, p: PlayerState, c: Crisis): string[] {
   const ev = EVENT_BY_ID[c.eventId];
-  const notes = applyEffects(g, p, ev, c.matched, eChainOf(componentsOf(g, p), 'true'));
+  const notes = applyEffects(g, p, ev, c.matched, eChainOf(componentsOf(g, p), 'true'), c.severity?.sev ?? 1);
   if (!ev.positive) suffer(p, c.eventId);
   return notes;
 }
@@ -152,6 +153,10 @@ export function responsesFor(g: GameState, p: PlayerState, c: Crisis, findings?:
   const evidence = findings ? findings.serious.length > 0 : undefined;
   const swCost = c.matched.length * TUNING.switchCost;
   const canInvestigate = !findings && c.matched.some((m) => m.kind !== 'route');
+  // Damage scales with the true risk of the suppliers you chose: cheap, risky sources get hit harder.
+  const k = c.severity?.sev ?? 1;
+  const cut = (f: number) => Math.min(1, f * k);
+  const dmg = (x: number) => x * k;
   const inv = canInvestigate ? [INVESTIGATE] : [];
 
   const switchResp = (label: string, extra: string[] = [], penalty = 0): Response => ({
@@ -200,11 +205,11 @@ export function responsesFor(g: GameState, p: PlayerState, c: Crisis, findings?:
     case 'conflict': return [
       switchResp('Stop buying from the conflict zone'),
       { id: 'traders', label: 'Keep buying through local middlemen', tone: 'shady', cost: 0,
-        lines: ['No cost today', 'Supply drops about 30% instead of stopping', 'Your money may end up funding armed groups. If that comes out, buyers will punish you'],
+        lines: ['No cost today', `Supply drops about ${pct(cut(0.3))} instead of stopping`, 'Your money may end up funding armed groups. If that comes out, buyers will punish you'],
         run: (gg, pp) => {
-          cutSupply(gg, pp, c.matched, 0.3); suffer(pp, c.eventId);
-          if (rng() < (evidence === false ? 0.3 : evidence ? 0.8 : 0.55)) { brand(pp, 0.07); for (const m of c.matched) pp.revealed.add(m.optionId); return { headline: 'A UN report traced your minerals to the rebels', good: false, lines: ['Buyers pay 7% less for two rounds.', 'Supply down 30% next round.'] }; }
-          return { headline: 'Nobody noticed, this time', good: false, lines: ['Supply down 30% next round.', 'The risk is still in your chain.'] };
+          cutSupply(gg, pp, c.matched, cut(0.3)); suffer(pp, c.eventId);
+          if (rng() < (evidence === false ? 0.3 : evidence ? 0.8 : 0.55)) { brand(pp, dmg(0.07)); for (const m of c.matched) pp.revealed.add(m.optionId); return { headline: 'A UN report traced your minerals to the rebels', good: false, lines: [`Buyers pay ${pct(dmg(0.07))} less for two rounds.`, `Supply down ${pct(cut(0.3))} next round.`] }; }
+          return { headline: 'Nobody noticed, this time', good: false, lines: [`Supply down ${pct(cut(0.3))} next round.`, 'The risk is still in your chain.'] };
         } },
       { id: 'escort', label: 'Pay for armed guards on the trucks', tone: 'costly', cost: 12,
         lines: [`Costs ${money(12)}`, 'Supply keeps flowing', 'Guards are often linked to the same armed groups: small reputation hit'],
@@ -213,13 +218,13 @@ export function responsesFor(g: GameState, p: PlayerState, c: Crisis, findings?:
     ];
     case 'trade': return [
       { id: 'license', label: 'Apply for official export permits', tone: 'safe', cost: 8,
-        lines: [`Fees ${money(8)}`, 'Slow paperwork: about 25% less supply next round', 'Fully legal'],
-        run: (gg, pp) => { pp.pendingCosts += 8; cutSupply(gg, pp, c.matched, 0.25); suffer(pp, c.eventId); return { headline: 'Permits are in the queue', good: true, lines: [`${money(8)} in fees.`, `${mins.join(', ') || 'Supply'} down about 25% next round.`] }; } },
+        lines: [`Fees ${money(8)}`, `Slow paperwork: about ${pct(cut(0.25))} less supply next round`, 'Fully legal'],
+        run: (gg, pp) => { pp.pendingCosts += 8; cutSupply(gg, pp, c.matched, cut(0.25)); suffer(pp, c.eventId); return { headline: 'Permits are in the queue', good: true, lines: [`${money(8)} in fees.`, `${mins.join(', ') || 'Supply'} down about ${pct(cut(0.25))} next round.`] }; } },
       switchResp(c.eventId === 'E12' ? 'Switch to a legitimate shipping company' : 'Switch to a supplier outside the restricted country'),
       { id: 'evade', label: 'Relabel the cargo and route it through a third country', tone: 'shady', cost: 0,
-        lines: ['No cost today', 'This is sanctions evasion and is illegal', 'If customs catch it: a big fine and a US market ban'],
+        lines: ['No cost today', 'This is sanctions evasion and is illegal', `If customs catch it: a ${money(dmg(30))} fine and a US market ban`],
         run: (gg, pp) => {
-          if (rng() < 0.45) { pp.pendingCosts += 30; pp.marketLocks.NA = Math.max(pp.marketLocks.NA ?? 0, 1); brand(pp, 0.05); suffer(pp, c.eventId); return { headline: 'Customs caught the relabelled cargo', good: false, lines: [`Fine: ${money(30)}.`, 'You are banned from the North American market next round.', 'Buyers pay 5% less for two rounds.'] }; }
+          if (rng() < Math.min(0.9, 0.45 * k)) { pp.pendingCosts += dmg(30); pp.marketLocks.NA = Math.max(pp.marketLocks.NA ?? 0, 1); brand(pp, dmg(0.05)); suffer(pp, c.eventId); return { headline: 'Customs caught the relabelled cargo', good: false, lines: [`Fine: ${money(dmg(30))}.`, 'You are banned from the North American market next round.', `Buyers pay ${pct(dmg(0.05))} less for two rounds.`] }; }
           return { headline: 'The cargo got through, this time', good: false, lines: ['No cost today, but the risk stays in your chain.'] };
         } },
       { id: 'stockpile', label: 'Use your emergency stockpile', tone: 'costly', cost: 10,
@@ -228,9 +233,9 @@ export function responsesFor(g: GameState, p: PlayerState, c: Crisis, findings?:
     ];
     case 'labor': return [
       ...inv,
-      { id: 'fix', label: 'Pay to fix it: back wages, safety and an independent monitor', tone: 'safe', cost: 15,
-        lines: [`Costs ${money(15)}`, 'Keep the supplier; workers are protected', 'Buyers notice: +3% price for two rounds'],
-        run: (gg, pp) => { pp.pendingCosts += 15; brand(pp, -0.03); for (const m of c.matched) pp.revealed.add(m.optionId); return { headline: 'You paid to put it right', good: true, lines: [`${money(15)} spent on wages, safety and monitoring.`, 'Prices +3% for two rounds.'] }; } },
+      { id: 'fix', label: 'Pay to fix it: back wages, safety and an independent monitor', tone: 'safe', cost: Math.round(dmg(15)),
+        lines: [`Costs ${money(dmg(15))}${k > 1.15 ? ' (the abuse here runs deep)' : ''}`, 'Keep the supplier; workers are protected', 'Buyers notice: +3% price for two rounds'],
+        run: (gg, pp) => { pp.pendingCosts += dmg(15); brand(pp, -0.03); for (const m of c.matched) pp.revealed.add(m.optionId); return { headline: 'You paid to put it right', good: true, lines: [`${money(dmg(15))} spent on wages, safety and monitoring.`, 'Prices +3% for two rounds.'] }; } },
       switchResp('Cut ties with the supplier', ['Workers there may lose income; a responsible exit matters']),
       { id: 'deny', label: 'Deny it and say nothing', tone: 'shady', cost: 0,
         lines: ['No cost today', 'If the evidence holds up: seized shipments and lost buyers'],
@@ -246,36 +251,36 @@ export function responsesFor(g: GameState, p: PlayerState, c: Crisis, findings?:
           lines: [`Extra fuel ${money(10)}`, '12 more days at sea: about 10% fewer sales next round', 'Safe'],
           run: (gg, pp) => { pp.pendingCosts += 10; pp.supplyCuts.push({ mineral: 'all', cut: 0.1, rounds: 1 }); pp.chain.route = 'route_cape'; return { headline: 'Your ships take the long way round', good: true, lines: [`${money(10)} extra fuel.`, 'Route switched to the Cape of Good Hope.', 'About 10% fewer sales next round.'] }; } },
         { id: 'insure', label: 'Pay war-risk insurance and sail through', tone: 'risky', cost: 14,
-          lines: [`Insurance ${money(14)}`, `${Math.round(15 * s)}% chance a ship is hit and you lose a third of your cargo`],
-          run: (gg, pp) => { pp.pendingCosts += 14; if (rng() < 0.15 * s) { pp.supplyCuts.push({ mineral: 'all', cut: 0.35, rounds: 1 }); suffer(pp, c.eventId); return { headline: 'One of your ships was hit', good: false, lines: [`${money(14)} insurance.`, 'A third of your cargo is lost next round.'] }; } return { headline: 'Your ships made it through', good: true, lines: [`${money(14)} insurance.`, 'No cargo lost.'] }; } },
+          lines: [`Insurance ${money(14)}`, `${Math.round(Math.min(0.9, 0.15 * s * k) * 100)}% chance a ship is hit and you lose ${pct(cut(0.35))} of your cargo`],
+          run: (gg, pp) => { pp.pendingCosts += 14; if (rng() < Math.min(0.9, 0.15 * s * k)) { pp.supplyCuts.push({ mineral: 'all', cut: cut(0.35), rounds: 1 }); suffer(pp, c.eventId); return { headline: 'One of your ships was hit', good: false, lines: [`${money(14)} insurance.`, `${pct(cut(0.35))} of your cargo is lost next round.`] }; } return { headline: 'Your ships made it through', good: true, lines: [`${money(14)} insurance.`, 'No cargo lost.'] }; } },
         { id: 'air', label: 'Fly the most important parts', tone: 'costly', cost: 22,
           lines: [`Air freight ${money(22)}`, 'No delays, no losses', 'Much higher carbon emissions'],
           run: (gg, pp) => { pp.pendingCosts += 22; return { headline: 'Critical parts go by air', good: true, lines: [`${money(22)} in air freight.`, 'No sales lost.'] }; } },
         { id: 'wait', label: 'Wait in port until it calms down', tone: 'neutral', cost: 0,
-          lines: ['No extra cost', 'About 30% fewer sales next round'],
-          run: (gg, pp) => { pp.supplyCuts.push({ mineral: 'all', cut: 0.3, rounds: 1 }); suffer(pp, c.eventId); return { headline: 'Your cargo waits', good: false, lines: ['About 30% fewer sales next round.'] }; } },
+          lines: ['No extra cost', `About ${pct(cut(0.3))} fewer sales next round`],
+          run: (gg, pp) => { pp.supplyCuts.push({ mineral: 'all', cut: cut(0.3), rounds: 1 }); suffer(pp, c.eventId); return { headline: 'Your cargo waits', good: false, lines: [`About ${pct(cut(0.3))} fewer sales next round.`] }; } },
       ];
     }
     case 'disaster': {
-      const s = perk(p, 'ironbloom') ? 0.8 : 1;
+      const s = (perk(p, 'ironbloom') ? 0.8 : 1) * k;
       return [
         { id: 'cleanup', label: 'Pay for the cleanup and compensate families', tone: 'safe', cost: Math.round(30 * s),
-          lines: [`Costs ${money(30 * s)}${s < 1 ? ' (Ironbloom discount)' : ''}`, 'The mine reopens at half output next round', 'The right thing to do, and buyers notice'],
+          lines: [`Costs ${money(30 * s)}${perk(p, 'ironbloom') ? ' (Ironbloom discount)' : ''}`, 'The mine reopens at half output next round', 'The right thing to do, and buyers notice'],
           run: (gg, pp) => { pp.pendingCosts += 30 * s; cutSupply(gg, pp, c.matched, 0.5); brand(pp, -0.02); suffer(pp, c.eventId); return { headline: 'You paid for the cleanup', good: true, lines: [`${money(30 * s)} for cleanup and compensation.`, 'Output at half for that mineral next round.', 'Prices +2% for two rounds.'] }; } },
         ...inv,
         switchResp('Leave and switch to another mine', ['Includes a contract penalty'], 10),
         { id: 'blame', label: 'Blame the local contractor', tone: 'shady', cost: 0,
-          lines: ['No cost today', 'The mine is shut: no output of that mineral next round', '50% chance of a lawsuit later'],
-          run: (gg, pp) => { cutSupply(gg, pp, c.matched, 1); brand(pp, 0.06); suffer(pp, c.eventId); const sued = rng() < 0.5; if (sued) pp.pendingCosts += 25; return { headline: sued ? 'The families sued, and won' : 'The press isn’t buying it', good: false, lines: ['No output of that mineral next round.', 'Prices −6% for two rounds.', ...(sued ? [`Court damages: ${money(25)}.`] : [])] }; } },
+          lines: ['No cost today', 'The mine is shut: no output of that mineral next round', `${pct(Math.min(0.9, 0.5 * k))} chance of a ${money(dmg(25))} lawsuit later`],
+          run: (gg, pp) => { cutSupply(gg, pp, c.matched, 1); brand(pp, dmg(0.06)); suffer(pp, c.eventId); const sued = rng() < Math.min(0.9, 0.5 * k); if (sued) pp.pendingCosts += dmg(25); return { headline: sued ? 'The families sued, and won' : 'The press isn’t buying it', good: false, lines: ['No output of that mineral next round.', `Prices −${pct(dmg(0.06))} for two rounds.`, ...(sued ? [`Court damages: ${money(dmg(25))}.`] : [])] }; } },
       ];
     }
     case 'government': return [
       { id: 'negotiate', label: c.eventId === 'E8' ? 'Agree to give the government a bigger share' : 'Sit down with the community and agree terms', tone: 'costly', cost: 0,
-        lines: ['Your costs rise 8% for two rounds', 'The mine keeps running'],
-        run: (gg, pp) => { pp.opexMod.push({ mod: 0.08, rounds: 2 }); return { headline: 'A deal is signed', good: true, lines: ['Costs +8% for two rounds.', 'Output keeps flowing.'] }; } },
+        lines: [`Your costs rise ${pct(dmg(0.08))} for two rounds`, 'The mine keeps running'],
+        run: (gg, pp) => { pp.opexMod.push({ mod: dmg(0.08), rounds: 2 }); return { headline: 'A deal is signed', good: true, lines: [`Costs +${pct(dmg(0.08))} for two rounds.`, 'Output keeps flowing.'] }; } },
       { id: 'invest', label: 'Pay for local water, schools and jobs', tone: 'safe', cost: 14,
-        lines: [`Costs ${money(14)}`, 'Output back to 70% next round', 'Builds long-term trust'],
-        run: (gg, pp) => { pp.pendingCosts += 14; cutSupply(gg, pp, c.matched, 0.3); brand(pp, -0.02); return { headline: 'The community sees real benefits', good: true, lines: [`${money(14)} invested locally.`, 'Output at 70% next round, then back to normal.', 'Prices +2% for two rounds.'] }; } },
+        lines: [`Costs ${money(14)}`, `Output back to ${pct(1 - cut(0.3))} next round`, 'Builds long-term trust'],
+        run: (gg, pp) => { pp.pendingCosts += 14; cutSupply(gg, pp, c.matched, cut(0.3)); brand(pp, -0.02); return { headline: 'The community sees real benefits', good: true, lines: [`${money(14)} invested locally.`, `Output at ${pct(1 - cut(0.3))} next round, then back to normal.`, 'Prices +2% for two rounds.'] }; } },
       switchResp('Walk away and switch mines', ['You lose what you invested there'], 15),
       { id: 'court', label: 'Take them to international court', tone: 'risky', cost: 6,
         lines: [`Legal fees ${money(6)}`, '35% chance you win and keep everything', 'If you lose: the full hit, and output stops'],
