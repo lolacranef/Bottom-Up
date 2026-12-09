@@ -239,7 +239,7 @@ function shareCard(house: string, product: string, title: string, ev: number, E:
   const x = c.getContext('2d')!;
   const bg = x.createRadialGradient(540, 520, 50, 540, 600, 900);
   bg.addColorStop(0, E >= 60 ? '#123a3a' : '#3a1420');
-  bg.addColorStop(1, '#07070B');
+  bg.addColorStop(1, '#0B0A24');
   x.fillStyle = bg;
   x.fillRect(0, 0, 1080, 1350);
   x.strokeStyle = '#D9B26B';

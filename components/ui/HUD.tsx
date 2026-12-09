@@ -122,7 +122,7 @@ function Ticker() {
   const text = items.map((i) => `${i.topic.toUpperCase()} · ${i.title}`).join('     ◆     ');
   return (
     <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, height: 34, borderTop: '1px solid var(--hair)', background: 'rgba(7,7,11,.75)', overflow: 'hidden', zIndex: 4, display: 'flex', alignItems: 'center' }}>
-      <span className="italiana" style={{ fontSize: 11, padding: '0 14px', color: live && wire.length ? 'var(--veyra-teal)' : 'var(--gilt)', whiteSpace: 'nowrap', position: 'relative', zIndex: 1, background: '#07070B', alignSelf: 'stretch', display: 'flex', alignItems: 'center', borderRight: '1px solid var(--hair)' }}>{live && wire.length ? '● The Wire: live' : 'The Wire: sourced'}</span>
+      <span className="italiana" style={{ fontSize: 11, padding: '0 14px', color: live && wire.length ? 'var(--veyra-teal)' : 'var(--gilt)', whiteSpace: 'nowrap', position: 'relative', zIndex: 1, background: '#0E0C28', alignSelf: 'stretch', display: 'flex', alignItems: 'center', borderRight: '1px solid var(--hair)' }}>{live && wire.length ? '● The Wire: live' : 'The Wire: sourced'}</span>
       <div className="mono" style={{ whiteSpace: 'nowrap', fontSize: 12.5, animation: 'ticker 120s linear infinite', color: 'var(--muted)' }}>{text}     ◆     {text}</div>
       <style>{`@keyframes ticker { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
     </div>

@@ -196,8 +196,31 @@ function Effects({ stage, reduced, hasEvent }: { stage: Stage; reduced: boolean;
       <Bloom intensity={stage === 'unveiling' ? 1.4 : 1.05} luminanceThreshold={0.2} luminanceSmoothing={0.4} mipmapBlur />
       <ChromaticAberration offset={hasEvent ? offset : new THREE.Vector2(0, 0)} radialModulation={false} modulationOffset={0} />
       <Noise opacity={0.035} premultiply />
-      <Vignette darkness={0.7} offset={0.25} />
+      <Vignette darkness={0.55} offset={0.3} />
     </EffectComposer>
+  );
+}
+
+const skyVert = `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const skyFrag = `varying vec3 vDir;
+void main(){
+  float y = vDir.y * 0.5 + 0.5;
+  vec3 top = vec3(0.004, 0.006, 0.036);   // deep midnight blue
+  vec3 mid = vec3(0.008, 0.005, 0.034);   // indigo
+  vec3 low = vec3(0.012, 0.004, 0.026);   // dark plum
+  vec3 c = mix(low, mid, smoothstep(0.0, 0.5, y));
+  c = mix(c, top, smoothstep(0.5, 1.0, y));
+  // faint violet nebula band
+  float band = exp(-pow((vDir.y + 0.35 * vDir.x) * 3.0, 2.0));
+  c += vec3(0.007, 0.003, 0.014) * band;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+function Sky() {
+  return (
+    <mesh renderOrder={-1} frustumCulled={false}>
+      <sphereGeometry args={[150, 48, 32]} />
+      <shaderMaterial vertexShader={skyVert} fragmentShader={skyFrag} side={THREE.BackSide} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -205,8 +228,9 @@ export default function Scene() {
   return (
     <div className="canvas-wrap" aria-hidden="true">
       <Canvas camera={{ position: [0, 1.5, 7.2], fov: 42, near: 0.1, far: 200 }} dpr={[1, 2]} gl={{ antialias: true, powerPreference: 'high-performance' }}>
-        <color attach="background" args={['#07070B']} />
-        <fog attach="fog" args={['#07070B', 14, 40]} />
+        <color attach="background" args={['#0B0A24']} />
+        <fog attach="fog" args={['#0B0A24', 14, 40]} />
+        <Sky />
         <World />
       </Canvas>
     </div>
