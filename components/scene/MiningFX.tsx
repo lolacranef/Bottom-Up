@@ -316,3 +316,66 @@ export function MiningFX({ latLng, method, mineral, reduced }: { latLng: [number
     </group>
   );
 }
+
+/** A world event erupting from the globe: a rising light pillar, shock rings and a fountain of sparks. */
+export function EventRise({ latLng, positive }: { latLng: [number, number]; positive: boolean }) {
+  const { size, viewport, camera } = useThree();
+  const pos = useMemo(() => latLngToVec3(latLng[0], latLng[1], GLOBE_R), [latLng]);
+  const quat = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize()), [pos]);
+  const pool = useMemo(() => new Pool(), []);
+  const pillar = useRef<THREE.Mesh>(null);
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
+  const t0 = useRef<number | null>(null);
+  const acc = useRef(0);
+  const col = positive ? '#FFF1B8' : '#FF4D3D';
+  const ca = useMemo(() => new THREE.Color(positive ? '#FFFFFF' : '#FFD2A0'), [positive]);
+  const cb = useMemo(() => new THREE.Color(col), [col]);
+  const tmpP = useMemo(() => new THREE.Vector3(), []);
+  const tmpV = useMemo(() => new THREE.Vector3(), []);
+  const fov = (camera as THREE.PerspectiveCamera).fov ?? 42;
+  const pxScale = (size.height * (viewport.dpr || 1)) / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 1 / 30);
+    if (t0.current === null) t0.current = clock.elapsedTime;
+    const t = clock.elapsedTime - t0.current - 0.9; // wait for the camera to arrive
+    const grow = THREE.MathUtils.clamp(t / 1.2, 0, 1);
+    if (pillar.current) {
+      pillar.current.scale.set(1, Math.max(0.001, grow), 1);
+      pillar.current.position.y = 0.4 * grow;
+      (pillar.current.material as THREE.MeshBasicMaterial).opacity = t < 0 ? 0 : 0.55 + 0.25 * Math.sin(clock.elapsedTime * 6);
+    }
+    rings.current.forEach((m, i) => {
+      if (!m) return;
+      const k = ((t * 0.6 + i / 3) % 1 + 1) % 1;
+      m.visible = t > 0;
+      m.scale.setScalar(0.03 + k * 0.4);
+      (m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.8;
+    });
+    if (t > 0) {
+      acc.current += (t < 1.5 ? 400 : 90) * dt;
+      while (acc.current >= 1) {
+        acc.current -= 1;
+        dirInCone(0.35, tmpV).multiplyScalar(0.4 + Math.random() * 0.9);
+        pool.spawn({ p: tmpP.set(0, 0.01, 0), v: tmpV, a: ca, b: cb, life: 0.8 + Math.random() * 0.9, size: 0.008 + Math.random() * 0.012, gravity: -0.9, drag: 0.5 });
+      }
+    }
+    step(pool, dt);
+  });
+  return (
+    <group quaternion={quat}>
+      <group position={[0, GLOBE_R + 0.002, 0]}>
+        <mesh ref={pillar}>
+          <cylinderGeometry args={[0.012, 0.035, 0.8, 16, 1, true]} />
+          <meshBasicMaterial color={col} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} ref={(m) => { rings.current[i] = m; }} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+            <ringGeometry args={[0.86, 1, 64]} />
+            <meshBasicMaterial color={col} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        <Particles pool={pool} additive scale={pxScale} />
+      </group>
+    </group>
+  );
+}

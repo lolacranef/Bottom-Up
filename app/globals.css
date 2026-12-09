@@ -151,3 +151,41 @@ input[type='range'] { accent-color: var(--veyra-teal); width: 100%; }
 .side-panel .btn.small { font-size: 13px; padding: 11px 18px; }
 .side-panel .tab { font-size: 14px; padding: 9px 15px; }
 .side-panel .divider .italiana { font-size: 13px !important; }
+
+/* ── Vistas ── */
+.vista svg * { transform-box: fill-box; }
+.vista .v-pulse { animation: pulse 2.6s ease-in-out infinite; }
+.vista .v-flicker { animation: vFlicker 1.3s steps(3) infinite; }
+.vista .v-float { animation: vFloat 7s ease-in-out infinite; transform-box: view-box; }
+.vista .v-spore { animation: vSpore 6s linear infinite; }
+.vista .v-smoke { animation: vSmoke 4s ease-out infinite; transform-origin: center; }
+.vista .v-spin { animation: figSpin 3s linear infinite; transform-origin: center; }
+.vista .v-spin-slow { animation: figSpin 14s linear infinite; transform-box: view-box; }
+.vista .v-orbit { animation: vOrbit 3s linear infinite; transform-box: view-box; }
+.vista .v-wave { animation: vWave 3.5s ease-in-out infinite; }
+.vista .v-bob { animation: vBob 4s ease-in-out infinite; transform-box: view-box; }
+.vista .v-truck { animation: vTruck 9s linear infinite; transform-box: view-box; }
+.vista .v-glide { animation: vGlide 22s linear infinite; transform-box: view-box; }
+.vista .v-drift { animation: vDrift 12s ease-in-out infinite alternate; }
+.vista .v-aurora { animation: vAurora 9s ease-in-out infinite alternate; }
+.vista .v-flash { animation: vFlash 2.4s steps(1) infinite; }
+.vista .v-drone { animation: vDrone 5s ease-in-out infinite; transform-box: view-box; }
+.vista .v-sweep { animation: vSweep 4s ease-in-out infinite alternate; transform-box: view-box; }
+.vista .v-flag { animation: vFlag 1.2s ease-in-out infinite alternate; transform-origin: left center; }
+@keyframes vFlicker { 0% { opacity: 1 } 50% { opacity: .35 } 100% { opacity: .9 } }
+@keyframes vFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes vSpore { 0% { transform: translate(0,0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translate(14px,-80px); opacity: 0 } }
+@keyframes vSmoke { 0% { transform: translateY(0) scale(.6); opacity: .7 } 100% { transform: translateY(-60px) scale(1.8); opacity: 0 } }
+@keyframes vOrbit { from { transform: rotate(0deg) translateX(36px) } to { transform: rotate(360deg) translateX(36px) } }
+@keyframes vWave { 0%,100% { transform: translateX(0) } 50% { transform: translateX(8px) } }
+@keyframes vBob { 0%,100% { transform: translate(0,0) rotate(0deg) } 50% { transform: translate(4px,3px) rotate(.6deg) } }
+@keyframes vTruck { 0% { transform: translateX(0) } 50% { transform: translateX(200px) } 100% { transform: translateX(0) } }
+@keyframes vGlide { from { transform: translateX(-40px) } to { transform: translateX(680px) } }
+@keyframes vDrift { from { transform: translateX(-30px) } to { transform: translateX(30px) } }
+@keyframes vAurora { from { opacity: .12; transform: translateX(-20px) } to { opacity: .32; transform: translateX(20px) } }
+@keyframes vFlash { 0%,88%,100% { opacity: 0 } 90%,94% { opacity: 1 } }
+@keyframes vDrone { 0%,100% { transform: translate(0,0) } 50% { transform: translate(30px,-10px) } }
+@keyframes vSweep { from { transform: rotate(-10deg) } to { transform: rotate(10deg) } }
+@keyframes vFlag { from { transform: skewY(0deg) } to { transform: skewY(-8deg) } }
+@keyframes eventRise { 0% { transform: translateY(80px) scale(.9); opacity: 0; filter: blur(8px) } 100% { transform: none; opacity: 1; filter: none } }
+@media (prefers-reduced-motion: reduce) { .vista * { animation: none !important; } }

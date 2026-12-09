@@ -14,6 +14,7 @@ import { Btn, BudgetBar, Divider, EBadge, RiskBreakdown } from '../ui/kit';
 import { Crystal } from './Intro';
 import { info, type Info } from './info';
 import { Companion, NextCTA } from '../ui/Companion';
+import { Vista, vistaFor } from '../vista/Vista';
 
 // ───────── shared ─────────
 function useHuman() {
@@ -57,6 +58,7 @@ function Dossier({ id }: { id?: string }) {
   return (
     <div>
       <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{i.label}</div>
+      {vistaFor(id) && <div style={{ margin: '10px 0 4px' }}><Vista key={id} spec={vistaFor(id)!} E={v.E} /></div>}
       <RiskBreakdown risk={i.risk} hidden={revealed ? i.hidden : undefined} E={v.E} />
       <p className="narr" style={{ fontSize: 18, lineHeight: 1.55, margin: '8px 0', color: '#F3F7FA' }}>{i.text}</p>
       {revealed && i.hidden && <p className="chip violet">Violet smoke: hidden subtier risk revealed</p>}
@@ -270,6 +272,12 @@ export function ExtractionStage() {
   const done = gems > 0;
   return (
     <div className="stage">
+      {vistaFor(site.id) && (
+        <div className="glass" style={{ position: 'absolute', left: 22, top: 96, width: 'min(400px, 28vw)', padding: 10, animation: 'rise .6s ease both' }}>
+          <div className="italiana" style={{ fontSize: 11.5, color: 'var(--gilt)', margin: '2px 4px 8px' }}>On the ground</div>
+          <Vista key={site.id} spec={vistaFor(site.id)!} E={E} />
+        </div>
+      )}
       <div className="glass" style={{ position: 'absolute', left: '50%', bottom: 60, transform: 'translateX(-50%)', width: 640, padding: 24, textAlign: 'center' }}>
         <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>VI · Extraction · {k + 1} / {sites.length}</div>
         <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{site.name}</div>
@@ -418,9 +426,9 @@ export function PassageStage() {
   const draftCost = useGame((s) => s.draftCost);
   return (
     <div className="stage">
-      <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.carrier || !draft.route || draftCost() > TUNING.roundBudget} onClick={() => go('market')}>Set sail for market</Btn></Footer>
+      <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.carrier || !draft.route || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Inspect &amp; ship</Btn></Footer>
       <Companion />
-      <NextCTA ready={!!draft.carrier && !!draft.route} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Set sail for market'} hint="Carrier and route are set." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('market'); }} />
+      <NextCTA ready={!!draft.carrier && !!draft.route} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Inspect your product'} hint="Carrier and route are set. See what you built before it ships." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('preview'); }} />
       <Panel chapter="IX · The Passage" title="Which seas carry it?"><PassagePicker /></Panel>
     </div>
   );
@@ -446,7 +454,7 @@ export function AdjustStage() {
         <BudgetAndAudit />
         <span className="muted" style={{ fontSize: 12.5 }}>{changed.length} switch{changed.length === 1 ? '' : 'es'} · <span className="num">−{changed.length * TUNING.switchCost}</span></span>
         <Btn small onClick={() => set({ draft: cloneChain(h.chain) })} disabled={!changed.length}>Hold</Btn>
-        <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('market')}>Commit round {g.round}</Btn>
+        <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Commit round {g.round}</Btn>
       </Footer>
       <Companion />
       <Panel chapter={`Round ${g.round} of ${g.config.rounds} · Adjust`} title="Switch, diversify, audit or hold">

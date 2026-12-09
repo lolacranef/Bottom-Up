@@ -1,3 +1,5 @@
+<p align="center"><img src="public/brand/logo-lockup.png" alt="Provenance" width="560"></p>
+
 # PROVENANCE
 ### *A Game of Luminous Supply*
 

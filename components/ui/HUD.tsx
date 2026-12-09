@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { ENVOY_BY_ID } from '@/engine/data/envoys';
+import { LogoMark } from './Logo';
 import { EVENTS } from '@/engine/data/events';
 import { chainComponents, eChainOf, reckon } from '@/engine/scoring';
 import { audio } from '@/lib/audio';
@@ -38,7 +39,7 @@ export function HUD() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, pointerEvents: 'auto' }}>
           {house && <Sigil name={house} size={40} />}
           <div>
-            {house ? <div className="hero" style={{ fontSize: 19, fontStyle: 'italic' }}>{house}</div> : <div className="wordmark" style={{ fontSize: 18, color: 'var(--gilt)' }}>Provenance</div>}
+            {house ? <div className="hero" style={{ fontSize: 19, fontStyle: 'italic' }}>{house}</div> : <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><LogoMark size={34} /><div className="wordmark" style={{ fontSize: 18, color: 'var(--gilt)' }}>Provenance</div></div>}
             {game && <div className="italiana muted" style={{ fontSize: 11 }}>{game.product.name}</div>}
           </div>
         </div>
@@ -85,7 +86,7 @@ export function HUD() {
       )}
 
       {/* envoy corner */}
-      {envoy && !['threshold', 'reveal', 'atlas', 'refinery', 'forge', 'passage', 'adjust'].includes(stage) && (
+      {envoy && !['threshold', 'reveal', 'atlas', 'refinery', 'forge', 'passage', 'adjust', 'preview', 'event'].includes(stage) && (
         <div className="glass" style={{ position: 'fixed', left: 22, bottom: 56, maxWidth: 360, padding: '12px 16px', display: 'flex', gap: 12, zIndex: 5, alignItems: 'flex-start' }} aria-live="polite">
           <div style={{ fontSize: 28, color: envoy.color, textShadow: `0 0 18px ${envoy.color}`, animation: 'pulse 3s infinite' }} aria-hidden>{envoy.glyph}</div>
           <div>

@@ -8,7 +8,7 @@ import { useGame, type Stage } from '@/lib/store';
 import { AdjustStage, AtlasStage, ExtractionStage, ForgeStage, PassageStage, RefineryStage } from './stages/Build';
 import { ReckoningStage, UnveilingStage } from './stages/Finale';
 import { DrawStage, EnvoyStage, HouseStage, ManifestStage, Threshold } from './stages/Intro';
-import { EventStage, MarketStage, RevealStage } from './stages/Round';
+import { EventStage, MarketStage, PreviewStage, RevealStage } from './stages/Round';
 import { Cursor } from './ui/Cursor';
 import { HUD } from './ui/HUD';
 import { IntelLens } from './ui/IntelLens';
@@ -18,7 +18,7 @@ const Scene = dynamic(() => import('./scene/Scene'), { ssr: false });
 const STAGES: Record<Stage, () => React.ReactNode> = {
   threshold: Threshold, envoy: EnvoyStage, house: HouseStage, draw: DrawStage, manifest: ManifestStage,
   atlas: AtlasStage, extraction: ExtractionStage, refinery: RefineryStage, forge: ForgeStage, passage: PassageStage,
-  market: MarketStage, reveal: RevealStage, event: EventStage, adjust: AdjustStage, reckoning: ReckoningStage, unveiling: UnveilingStage,
+  preview: PreviewStage, market: MarketStage, reveal: RevealStage, event: EventStage, adjust: AdjustStage, reckoning: ReckoningStage, unveiling: UnveilingStage,
 };
 
 const SR: Partial<Record<Stage, string>> = {

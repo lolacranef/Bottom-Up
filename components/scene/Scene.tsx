@@ -1,6 +1,7 @@
 'use client';
 import { OrbitControls, Sparkles, Stars } from '@react-three/drei';
-import { MiningFX } from './MiningFX';
+import { EventRise, MiningFX } from './MiningFX';
+import { EVENT_PLACE } from '@/components/vista/Vista';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
@@ -34,10 +35,12 @@ const RIG: Record<Stage, { dist: number; dim: number; auto: boolean; offset?: [n
   event: { dist: 6.2, dim: 0.85, auto: false },
   adjust: { dist: 5.8, dim: 1, auto: false },
   reckoning: { dist: 10, dim: 0.15, auto: true },
+  preview: { dist: 5, dim: 0, auto: false },
   unveiling: { dist: 5, dim: 0, auto: false },
 };
 
-function focusLatLng(stage: Stage, focus: string | undefined, draft: Chain, eventFlare: string[]): [number, number] | undefined {
+function focusLatLng(stage: Stage, focus: string | undefined, draft: Chain, eventFlare: string[], eventIds?: string[]): [number, number] | undefined {
+  if (stage === 'event' && eventIds?.[0] && EVENT_PLACE[eventIds[0]]) return EVENT_PLACE[eventIds[0]].latLng;
   if (stage === 'event' && eventFlare[0]) return CHOKEPOINTS[eventFlare[0]]?.latLng;
   if (focus) {
     const s = SITE_BY_ID[focus];
@@ -61,7 +64,7 @@ function CameraRig({ stage, target, reduced }: { stage: Stage; target?: [number,
   const animating = useRef(true);
   const rig = RIG[stage];
   const goal = useMemo(() => {
-    if (stage === 'unveiling') return new THREE.Vector3(0, 1.9, 4.4);
+    if (stage === 'unveiling' || stage === 'preview') return new THREE.Vector3(0, 1.9, 4.4);
     const dir = target ? latLngToVec3(target[0], target[1], 1).normalize() : camera.position.clone().normalize();
     // tilt slightly north for a pleasing three-quarter view; in extraction tilt south so the mine sits above the panel
     if (stage === 'extraction') dir.y -= 0.22; else dir.y += 0.15;
@@ -88,7 +91,7 @@ function CameraRig({ stage, target, reduced }: { stage: Stage; target?: [number,
     <OrbitControls
       ref={controls}
       enablePan={false}
-      enableZoom={stage !== 'unveiling'}
+      enableZoom={stage !== 'unveiling' && stage !== 'preview'}
       minDistance={3}
       maxDistance={12}
       enableDamping
@@ -125,7 +128,7 @@ function World() {
     return out;
   }, [stage, lastEvents]);
 
-  const target = focusLatLng(stage, focus, draft, flare);
+  const target = focusLatLng(stage, focus, draft, flare, lastEvents?.eventIds);
   const rig = RIG[stage];
 
   const humanE = useMemo(() => {
@@ -142,7 +145,7 @@ function World() {
     dimOthers = true;
   } else if ((stage === 'atlas' || stage === 'adjust') && atlasMineral) {
     fieldIds = Array.from(new Set([...sitesFor(atlasMineral).map((s) => s.id), ...chosenSites]));
-  } else if (stage !== 'unveiling') {
+  } else if (stage !== 'unveiling' && stage !== 'preview') {
     fieldIds = Array.from(chosenSites);
   }
 
@@ -157,7 +160,7 @@ function World() {
       <directionalLight position={[5, 3, 5]} intensity={1.4} color="#EAF8FF" />
       <pointLight position={[-6, -2, -4]} intensity={30} color="#7A2BD6" />
       <Stars radius={60} depth={40} count={reduced ? 1500 : 5000} factor={3} saturation={0} fade speed={reduced ? 0 : 0.5} />
-      {stage !== 'unveiling' && (
+      {stage !== 'unveiling' && stage !== 'preview' && (
         <Globe dim={rig.dim}>
           <SiteField
             siteIds={fieldIds}
@@ -176,10 +179,13 @@ function World() {
           {stage === 'extraction' && focus && SITE_BY_ID[focus] && (
             <MiningFX key={focus} latLng={SITE_BY_ID[focus].latLng} method={SITE_BY_ID[focus].method} mineral={SITE_BY_ID[focus].mineral} reduced={reduced} />
           )}
+          {stage === 'event' && lastEvents && lastEvents.eventIds.map((id) => EVENT_PLACE[id] && (
+            <EventRise key={id} latLng={EVENT_PLACE[id].latLng} positive={!!EVENT_BY_ID[id].positive} />
+          ))}
           {!reduced && <Sparkles count={160} scale={7} size={2.2} speed={0.25} color="#3CF2D6" opacity={0.5} />}
         </Globe>
       )}
-      {stage === 'unveiling' && game && <ProductHero product={game.product} E={humanE} />}
+      {(stage === 'unveiling' || stage === 'preview') && game && <ProductHero product={game.product} E={humanE} />}
       <Effects stage={stage} reduced={reduced} hasEvent={!!lastEvents && stage === 'event' && lastEvents.hits.some((h) => h.playerId === 'human' && !EVENT_BY_ID[h.eventId].positive)} />
     </>
   );
@@ -197,7 +203,7 @@ function Effects({ stage, reduced, hasEvent }: { stage: Stage; reduced: boolean;
   }
   return (
     <EffectComposer>
-      <Bloom intensity={stage === 'unveiling' ? 1.4 : 1.05} luminanceThreshold={0.2} luminanceSmoothing={0.4} mipmapBlur />
+      <Bloom intensity={stage === 'unveiling' || stage === 'preview' ? 1.4 : 1.05} luminanceThreshold={0.2} luminanceSmoothing={0.4} mipmapBlur />
       <ChromaticAberration offset={hasEvent ? offset : new THREE.Vector2(0, 0)} radialModulation={false} modulationOffset={0} />
       <Noise opacity={0.035} premultiply />
       <Vignette darkness={0.55} offset={0.3} />

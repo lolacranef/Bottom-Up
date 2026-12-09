@@ -5,6 +5,7 @@ import { MINERAL_GLOW, MINERAL_LABEL, PRODUCTS } from '@/engine/data/products';
 import type { EnvoyId, Mineral } from '@/engine/types';
 import { audio } from '@/lib/audio';
 import { codex } from '@/lib/codex';
+import { LogoMark } from '../ui/Logo';
 import { useGame } from '@/lib/store';
 import { Btn, Divider, Sigil } from '../ui/kit';
 
@@ -33,6 +34,7 @@ export function Threshold() {
     <div className="stage" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: '9vh' }}>
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(11,9,34,0) 30%, rgba(11,9,34,.72) 52%, rgba(11,9,34,.92) 72%, rgba(11,9,34,.96) 100%)' }} />
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <LogoMark size={74} />
       <h1 className="wordmark molten" style={{ fontSize: 'clamp(52px, 9vw, 128px)', margin: 0, lineHeight: 1, filter: 'drop-shadow(0 0 28px rgba(217,178,107,.35))' }}>Provenance</h1>
       <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'var(--gilt)', margin: '6px 0 2px', width: 'min(520px, 70vw)' }}>
         <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, transparent, var(--gilt))' }} />

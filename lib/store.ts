@@ -17,7 +17,7 @@ import { envoyLine } from './lines';
 
 export type Stage =
   | 'threshold' | 'envoy' | 'house' | 'draw' | 'manifest' | 'atlas' | 'extraction' | 'refinery' | 'forge' | 'passage'
-  | 'market' | 'reveal' | 'event' | 'adjust' | 'reckoning' | 'unveiling';
+  | 'preview' | 'market' | 'reveal' | 'event' | 'adjust' | 'reckoning' | 'unveiling';
 
 export interface WireItem { title: string; url?: string; source?: string; topic: string }
 

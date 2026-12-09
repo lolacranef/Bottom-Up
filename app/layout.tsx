@@ -9,9 +9,16 @@ const newsreader = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'],
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
 
+const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://lolacranef.github.io';
+const DESCRIPTION = 'Build a product from the bedrock up. Choose where the earth is opened, who refines it, who forges it, and which seas carry it. Every choice glows, or bleeds.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
   title: 'PROVENANCE: A Game of Luminous Supply',
-  description: 'Build a product from the bedrock up. Every choice glows, or bleeds.',
+  description: DESCRIPTION,
+  applicationName: 'Provenance',
+  openGraph: { type: 'website', siteName: 'Provenance', title: 'PROVENANCE: A Game of Luminous Supply', description: DESCRIPTION },
+  twitter: { card: 'summary_large_image', title: 'PROVENANCE: A Game of Luminous Supply', description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
