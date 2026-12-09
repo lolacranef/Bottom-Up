@@ -15,19 +15,27 @@ function star(x: number, y: number, s: number) {
   return `M${x},${y - s} Q${x},${y} ${x + s},${y} Q${x},${y} ${x},${y + s} Q${x},${y} ${x - s},${y} Q${x},${y} ${x},${y - s} Z`;
 }
 
-/** Almond eyes with a luminous iris, round pupil and a glint. */
-function Eyes({ uid, x = 130, y, gap, w, h, tilt = 10, iris, glow }: { uid: string; x?: number; y: number; gap: number; w: number; h: number; tilt?: number; iris: string; glow: string }) {
+const INK = '#1E1020';
+
+/** Classic hand-drawn animated eyes: white almond, big coloured iris, inked upper lid and a lash flick. */
+function Eyes({ uid, x = 130, y, gap, w, h, tilt = 10, iris }: { uid: string; x?: number; y: number; gap: number; w: number; h: number; tilt?: number; iris: string; glow?: string }) {
+  const H = h * 1.25;
   return (
     <g>
-      <defs><radialGradient id={`eye-${uid}`} cx="50%" cy="50%" r="60%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".35" stopColor={iris} /><stop offset="1" stopColor="#140E3A" /></radialGradient></defs>
+      <defs><radialGradient id={`eye-${uid}`} cx="50%" cy="40%" r="60%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".3" stopColor={iris} /><stop offset="1" stopColor="#2A1630" /></radialGradient></defs>
       <g className="fig-blink">
         {BOTH.map((s) => {
           const cx = x + s * gap;
+          const top = `M${cx - w},${y} Q${cx},${y - H * 1.5} ${cx + w},${y}`;
           return (
             <g key={s} transform={`rotate(${-s * tilt} ${cx} ${y})`}>
-              <path d={`M${cx - w},${y} Q${cx},${y - h * 1.5} ${cx + w},${y} Q${cx},${y + h * 1.2} ${cx - w},${y} Z`} fill={`url(#eye-${uid})`} filter={glow} />
-              <ellipse cx={cx} cy={y - h * 0.05} rx={h * 0.42} ry={h * 0.5} fill="#06041A" />
-              <circle cx={cx - h * 0.22} cy={y - h * 0.28} r={h * 0.16} fill="#fff" />
+              <path d={`${top} Q${cx},${y + H * 1.1} ${cx - w},${y} Z`} fill="#FFF8EC" stroke={INK} strokeWidth="1" />
+              <circle cx={cx + s * w * 0.06} cy={y - H * 0.12} r={H * 0.56} fill={`url(#eye-${uid})`} />
+              <circle cx={cx + s * w * 0.06} cy={y - H * 0.12} r={H * 0.28} fill="#0A0610" />
+              <circle cx={cx + s * w * 0.06 - H * 0.2} cy={y - H * 0.36} r={H * 0.15} fill="#fff" />
+              <circle cx={cx + s * w * 0.06 + H * 0.22} cy={y + H * 0.1} r={H * 0.07} fill="#fff" />
+              <path d={top} fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+              <path d={`M${cx + s * w},${y} q${s * 4},-3 ${s * 6},-8`} fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
             </g>
           );
         })}
@@ -36,15 +44,17 @@ function Eyes({ uid, x = 130, y, gap, w, h, tilt = 10, iris, glow }: { uid: stri
   );
 }
 
-/** Big round eyes (owl, loupes) with a ring, iris, pupil and glint. */
-function RoundEye({ uid, cx, cy, r, iris, ring, glow, ringW = 2.5 }: { uid: string; cx: number; cy: number; r: number; iris: string; ring: string; glow: string; ringW?: number }) {
+/** Big round eyes (owl, loupes): white, large iris, inked lid arc. */
+function RoundEye({ uid, cx, cy, r, iris, ring, ringW = 2.5 }: { uid: string; cx: number; cy: number; r: number; iris: string; ring: string; glow?: string; ringW?: number }) {
   return (
     <g>
-      <defs><radialGradient id={`reye-${uid}`} cx="50%" cy="50%" r="55%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".45" stopColor={iris} /><stop offset="1" stopColor="#1A1030" /></radialGradient></defs>
+      <defs><radialGradient id={`reye-${uid}`} cx="50%" cy="40%" r="55%"><stop offset="0" stopColor="#FFFBEA" /><stop offset=".4" stopColor={iris} /><stop offset="1" stopColor="#2A1630" /></radialGradient></defs>
       <circle cx={cx} cy={cy} r={r + ringW} fill="none" stroke={ring} strokeWidth={ringW} />
-      <circle cx={cx} cy={cy} r={r} fill={`url(#reye-${uid})`} filter={glow} />
-      <circle cx={cx} cy={cy} r={r * 0.46} fill="#06041A" />
-      <circle cx={cx - r * 0.26} cy={cy - r * 0.3} r={r * 0.17} fill="#fff" />
+      <circle cx={cx} cy={cy} r={r} fill="#FFF8EC" stroke={INK} strokeWidth="1" />
+      <circle cx={cx} cy={cy + r * 0.08} r={r * 0.66} fill={`url(#reye-${uid})`} />
+      <circle cx={cx} cy={cy + r * 0.08} r={r * 0.32} fill="#0A0610" />
+      <circle cx={cx - r * 0.24} cy={cy - r * 0.2} r={r * 0.16} fill="#fff" />
+      <path d={`M${cx - r * 0.95},${cy - r * 0.2} A${r},${r} 0 0 1 ${cx + r * 0.95},${cy - r * 0.2}`} fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
     </g>
   );
 }
@@ -58,19 +68,62 @@ function Sparkles({ c }: { c: string }) {
   return <g>{pts.map(([x, y, s], i) => <path key={i} d={star(x, y, s)} fill={i % 2 ? '#FFF6D8' : c} className="fig-twinkle" style={{ animationDelay: `${i * 0.15}s`, animationDuration: '.9s' }} />)}</g>;
 }
 
+/** A Destino-style surreal desert: dusk sky, low sun, ochre plain, a leaning obelisk and one long shadow. */
+function Backdrop({ id, c }: { id: string; c: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`sky-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5A3A7A" /><stop offset=".35" stopColor={c} stopOpacity=".85" /><stop offset=".62" stopColor="#F3A98C" /><stop offset=".72" stopColor="#FFE2B8" /></linearGradient>
+        <linearGradient id={`sand-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E9B57A" /><stop offset="1" stopColor="#9A5A46" /></linearGradient>
+        <clipPath id={`disc-${id}`}><circle cx="130" cy="146" r="128" /></clipPath>
+      </defs>
+      <g clipPath={`url(#disc-${id})`}>
+        <rect x="0" y="0" width="260" height="290" fill={`url(#sky-${id})`} />
+        <circle cx="186" cy="196" r="26" fill="#FFF2D2" opacity=".9" />
+        {[[54, 70, 40, 6], [196, 52, 34, 5], [120, 112, 52, 6], [218, 132, 30, 4]].map(([x, y, rx, ry], i) => <ellipse key={i} cx={x} cy={y} rx={rx} ry={ry} fill="#FFF0E4" opacity=".35" />)}
+        <path d="M0,204 C60,200 120,206 260,202 L260,290 L0,290 Z" fill={`url(#sand-${id})`} />
+        <path d="M0,204 C60,200 120,206 260,202" fill="none" stroke="#FFE9C8" strokeOpacity=".6" />
+        <path d="M30,204 L36,150 L42,151 L40,204 Z" fill="#7A4A5A" />
+        <path d="M40,204 L120,214 L118,216 L36,206 Z" fill="#6A3A4A" opacity=".35" />
+        <path d="M112,284 L150,284 L64,208 L56,208 Z" fill="#5A2E4A" opacity=".35" />
+        {[[200, 226, 18], [86, 240, 26], [220, 262, 22]].map(([x, y, w], i) => <path key={i} d={`M${x - w},${y} q${w},-5 ${w * 2},0`} fill="none" stroke="#B87A56" strokeOpacity=".5" />)}
+      </g>
+      <circle cx="130" cy="146" r="128" fill="none" stroke={INK} strokeOpacity=".5" strokeWidth="1.5" />
+    </>
+  );
+}
+
 function Stage({ envoy, charging, children, motes = true }: P & { children: React.ReactNode; motes?: boolean }) {
   const c = envoy.color, id = envoy.id;
   return (
     <>
       <defs>
-        <radialGradient id={`halo-${id}`} cx="50%" cy="45%" r="50%"><stop offset="0" stopColor={c} stopOpacity=".45" /><stop offset=".55" stopColor={c} stopOpacity=".1" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>
         <linearGradient id={`gilt-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF1B8" /><stop offset=".5" stopColor="#D9B26B" /><stop offset="1" stopColor="#8A6A2E" /></linearGradient>
-        <filter id={`glow-${id}`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        <filter id={`glow-${id}`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         <filter id={`smoke-${id}`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
+        {/* Hand-inked cel look: boiling line wobble, ink outline, one flat shadow band and a warm rim light. */}
+        <filter id={`cel-${id}`} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="2" result="noise">
+            <animate attributeName="seed" values="2;5;8" dur=".5s" calcMode="discrete" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="wob" />
+          <feMorphology in="wob" operator="dilate" radius="1.8" result="fat" />
+          <feFlood floodColor={INK} result="ink" />
+          <feComposite in="ink" in2="fat" operator="in" result="outline" />
+          <feOffset in="wob" dx="-7" dy="-5" result="shift" />
+          <feComposite in="wob" in2="shift" operator="out" result="shadeMask" />
+          <feFlood floodColor="#3A1A40" floodOpacity=".38" />
+          <feComposite in2="shadeMask" operator="in" result="shade" />
+          <feOffset in="wob" dx="2.5" dy="2.5" result="shift2" />
+          <feComposite in="wob" in2="shift2" operator="out" result="rimMask" />
+          <feFlood floodColor="#FFE2B8" floodOpacity=".45" />
+          <feComposite in2="rimMask" operator="in" result="rim" />
+          <feMerge><feMergeNode in="outline" /><feMergeNode in="wob" /><feMergeNode in="shade" /><feMergeNode in="rim" /></feMerge>
+        </filter>
       </defs>
-      <circle cx="130" cy="130" r="125" fill={`url(#halo-${id})`} className="fig-breathe" />
-      {motes && [40, 70, 190, 215, 100, 165].map((x, i) => <circle key={i} cx={x} cy={252} r={i % 2 ? 1.6 : 2.4} fill={c} className="fig-mote" style={{ animationDelay: `${i * 0.6}s`, animationDuration: `${3.2 + (i % 3) * 0.8}s` }} />)}
-      <g className="fig-bob">{children}</g>
+      <Backdrop id={id} c={c} />
+      {motes && [40, 70, 190, 215, 100, 165].map((x, i) => <circle key={i} cx={x} cy={252} r={i % 2 ? 1.6 : 2.4} fill="#FFF2D2" className="fig-mote" style={{ animationDelay: `${i * 0.6}s`, animationDuration: `${3.2 + (i % 3) * 0.8}s` }} />)}
+      <g className="fig-bob"><g filter={`url(#cel-${id})`}>{children}</g></g>
       {charging && <Sparkles c={c} />}
     </>
   );
@@ -152,8 +205,8 @@ export function LanternFox(p: P) {
       {Array.from({ length: 9 }, (_, i) => (
         <g key={i} transform={`rotate(${-80 + i * 20} 130 220)`}>
           <g className="fig-sway" style={{ animationDelay: `${i * 0.25}s` }}>
-            <path d="M130,220 C118,180 112,120 130,86 C148,120 142,180 130,220 Z" fill={c} opacity=".28" stroke={c} strokeOpacity=".7" />
-            {[120, 150, 180].map((y) => <path key={y} d={`M${124 + (y - 120) / 20},${y} h${12 - (y - 120) / 10}`} stroke="#FFF1B8" strokeOpacity=".5" strokeWidth="1" />)}
+            <path d="M130,220 C118,180 112,120 130,86 C148,120 142,180 130,220 Z" fill="#FFC98A" stroke="#E07A3A" strokeWidth="1.2" />
+            {[120, 150, 180].map((y) => <path key={y} d={`M${124 + (y - 120) / 20},${y} h${12 - (y - 120) / 10}`} stroke="#E07A3A" strokeOpacity=".6" strokeWidth="1" />)}
             <ellipse cx="130" cy="94" rx="5" ry="7" fill="#FFF1B8" filter={G} className="fig-twinkle" style={{ animationDelay: `${i * 0.3}s` }} />
           </g>
         </g>
