@@ -8,7 +8,7 @@ export interface Award { id: string; name: string; plain: string; prize: number;
 
 const MIN_ETHICS = 50; // nobody wins an ethics award with a chain scoring under 50
 /** Overall size of the prizes, tuned so awards matter without swamping the business result (see tests/balance). */
-export const AWARD_SCALE = 0.5;
+export const AWARD_SCALE = 0.25;
 
 interface Row { p: PlayerState; r: Reckoning; risk: Record<RiskAxis, number> }
 
