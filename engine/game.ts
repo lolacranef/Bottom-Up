@@ -6,7 +6,7 @@ import { PRODUCT_BY_ID } from './data/products';
 import { SITE_BY_ID } from './data/sites';
 import { makeRng, shuffle, type RNG } from './rng';
 import {
-  TUNING, allocationEfficiency, auditCost, bomShares, brandPremium, capexOf, chainComponents, chainCost, eChainOf, gradeFactor,
+  TUNING, allocationEfficiency, auditCost, bomShares, brandPremium, capexOf, chainComponents, chainCost, chainRiskOf, eChainOf, gradeFactor,
   type ChainMods, type Component,
 } from './scoring';
 import {
@@ -25,20 +25,20 @@ export interface GameState {
 }
 
 export function emptyChain(): Chain {
-  return { sites: {}, refiners: {}, forge: '', carrier: '', route: '' };
+  return { sites: {}, refiners: {}, terms: {}, forge: '', carrier: '', route: '' };
 }
 
 export function cloneChain(c: Chain): Chain {
   return {
     sites: Object.fromEntries(Object.entries(c.sites).map(([k, v]) => [k, (v ?? []).map((x) => ({ ...x }))])),
-    refiners: { ...c.refiners }, forge: c.forge, carrier: c.carrier, route: c.route,
+    refiners: { ...c.refiners }, terms: { ...(c.terms ?? {}) }, forge: c.forge, carrier: c.carrier, route: c.route,
   };
 }
 
 export function newPlayer(id: string, house: string, envoy: EnvoyId, isBot: boolean, product: Product, botArchetype?: BotArchetype): PlayerState {
   return {
     id, house, envoy, isBot, botArchetype, chain: emptyChain(), allocation: { ...product.demand },
-    cash: 0, audits: 0, auditsThisRound: 0, switches: 0, cheaperSwitchesAfterEvent: 0, eventsSuffered: [], revealed: new Set(),
+    cash: TUNING.startCash, audits: 0, auditsThisRound: 0, switches: 0, cheaperSwitchesAfterEvent: 0, eventsSuffered: [], revealed: new Set(),
     marketLocks: {}, demandMods: {}, priceMod: [], brandHit: [], supplyCuts: [], opexMod: [], waccMod: 0, pendingCosts: 0, capexLost: 0,
     history: [], umbraRounds: 0, extraSpend: 0,
   };
@@ -220,6 +220,18 @@ export function severityDetail(ev: EventDef, matched: Component[]): { sev: numbe
 }
 export const severityOf = (ev: EventDef, matched: Component[]) => severityDetail(ev, matched).sev;
 
+/** Every bad event touches every company a little: prices rise, banks get nervous, buyers ask questions.
+ *  The knock-on cost scales with how risky the company's whole chain is on the event's risk types. */
+export function rippleFor(g: GameState, p: PlayerState, ev: EventDef): { cost: number; k: number; risk: number } {
+  if (ev.positive) return { cost: 0, k: 0, risk: 0 };
+  const comps = componentsOf(g, p);
+  const cr = chainRiskOf(comps, 'true');
+  const axes = (ev.axis.length ? ev.axis : ['CON', 'LAB', 'ENV', 'SAN', 'GOV', 'CHK']) as RiskAxis[];
+  const risk = axes.reduce((a, ax) => a + cr[ax], 0) / axes.length;
+  const k = 0.3 + 1.4 * risk / 100;
+  return { cost: Math.round(roundCost(g, p, comps) * 0.06 * k * 10) / 10, k, risk };
+}
+
 export function drawEventIds(g: GameState): string[] {
   const rng = gameRng(g, `draw:${g.round}`);
   const n = rng() < 0.45 ? 2 : 1;
@@ -257,7 +269,13 @@ export function resolveEvents(g: GameState, ids = drawEventIds(g), only?: (p: Pl
         const prob = Math.min(0.9, 0.8 * ev.baseP * exposure * (perk(p, 'broker_of_shadows') ? 1.15 : 1));
         fire = exposure > 0 && gameRng(g, `hit:${g.round}:${id}:${p.id}`)() < prob;
       }
-      if (!fire) continue;
+      if (!fire) {
+        if (ev.positive) continue;
+        const rp = rippleFor(g, p, ev);
+        p.pendingCosts += rp.cost;
+        hits.push({ eventId: id, playerId: p.id, exposure: 0, severity: rp.k, ripple: true, loss: rp.cost, notes: [`Knock-on costs across the industry: −${Math.round(rp.cost)}`] });
+        continue;
+      }
       const before = p.pendingCosts;
       const severity = severityOf(ev, matched);
       const notes = applyEffects(g, p, ev, matched, eTrue, severity);

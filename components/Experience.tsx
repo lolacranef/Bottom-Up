@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { audio } from '@/lib/audio';
 import { useGame, type Stage } from '@/lib/store';
 import { AdjustStage, AtlasStage, ExtractionStage, ForgeStage, PassageStage, RefineryStage } from './stages/Build';
+import { DiveOverlay } from './stages/Dive';
 import { ReckoningStage, UnveilingStage } from './stages/Finale';
 import { DrawStage, EnvoyStage, HouseStage, ManifestStage, Threshold } from './stages/Intro';
 import { EventStage, MarketStage, PreviewStage, RevealStage, VoyageStage } from './stages/Round';
@@ -57,6 +58,7 @@ export default function Experience() {
           {(!needsGame || game) && <Comp />}
         </div>
         <IntelLens />
+        <DiveOverlay />
       </div>
       {!reduced && <Cursor />}
     </main>

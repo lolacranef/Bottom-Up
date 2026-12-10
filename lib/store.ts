@@ -20,6 +20,9 @@ export type Stage =
   | 'threshold' | 'envoy' | 'house' | 'draw' | 'manifest' | 'atlas' | 'extraction' | 'refinery' | 'forge' | 'passage'
   | 'preview' | 'voyage' | 'market' | 'reveal' | 'event' | 'adjust' | 'reckoning' | 'unveiling';
 
+export type DiveKind = 'mine' | 'refinery' | 'factory' | 'ship';
+export interface Dive { id: string; kind: DiveKind; phase: 'zoom' | 'in' }
+
 export interface WireItem { title: string; url?: string; source?: string; topic: string }
 
 interface Settings { difficulty: Difficulty; rounds: number; liveIntel: boolean; reducedMotion: boolean; muted: boolean; daily: boolean }
@@ -46,6 +49,10 @@ interface Store {
   crises: Crisis[];
   crisisRound: number;
   crisisIdx: number;
+  /** The place the player has flown down into (full-screen visit). */
+  dive?: Dive;
+  /** True when the player came into a build step from the round summary to change one thing. */
+  editing: boolean;
 
   go: (s: Stage) => void;
   set: (p: Partial<Store>) => void;
@@ -55,6 +62,10 @@ interface Store {
   startGame: () => void;
   human: () => PlayerState | undefined;
   draftCost: () => number;
+  /** How much the player can spend this round: everything in the bank. */
+  spendLimit: () => number;
+  openDive: (id: string, kind: DiveKind) => void;
+  closeDive: () => void;
   audit: () => void;
   spend: (amount: number) => void;
   ship: () => void;
@@ -83,8 +94,9 @@ export const useGame = create<Store>((set, get) => ({
   crises: [],
   crisisRound: 0,
   crisisIdx: 0,
+  editing: false,
 
-  go: (stage) => { audio.whoosh(); set({ stage }); },
+  go: (stage) => { audio.whoosh(); set({ stage, dive: undefined }); },
   set: (p) => set(p),
   setSettings: (p) => set({ settings: { ...get().settings, ...p } }),
   say: (ctx, extra) => { const e = get().envoy; if (e) set({ line: envoyLine(e, ctx, extra) }); },
@@ -110,6 +122,16 @@ export const useGame = create<Store>((set, get) => ({
     if (h.envoy === 'broker_of_shadows') c *= 0.9;
     return c + h.auditsThisRound * auditCost() + (h.extraSpend ?? 0);
   },
+
+  spendLimit: () => Math.max(0, get().human()?.cash ?? TUNING.startCash),
+
+  openDive: (id, kind) => {
+    audio.whoosh();
+    set({ focus: id, dive: { id, kind, phase: 'zoom' } });
+    const reduced = get().settings.reducedMotion;
+    setTimeout(() => { const d = get().dive; if (d && d.id === id) set({ dive: { ...d, phase: 'in' } }); }, reduced ? 0 : 1300);
+  },
+  closeDive: () => { audio.whoosh(); set({ dive: undefined }); },
 
   audit: () => {
     const { game, draft } = get();
@@ -211,10 +233,10 @@ export const useGame = create<Store>((set, get) => ({
 
   reset: () => set({
     stage: 'threshold', game: undefined, productId: undefined, envoy: undefined, house: '', draft: emptyChain(),
-    settlement: undefined, lastEvents: undefined, results: undefined, line: '', cartoUsedRound: 0, crises: [], crisisRound: 0, crisisIdx: 0,
+    settlement: undefined, lastEvents: undefined, results: undefined, line: '', cartoUsedRound: 0, crises: [], crisisRound: 0, crisisIdx: 0, dive: undefined, editing: false,
   }),
 }));
 
 export const productOf = (g?: GameState) => (g ? g.product : undefined);
 export const envoyOf = (id?: EnvoyId) => (id ? ENVOY_BY_ID[id] : undefined);
-export const budget = () => TUNING.roundBudget;
+export const budget = () => useGame.getState().spendLimit();

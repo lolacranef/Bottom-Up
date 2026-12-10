@@ -5,7 +5,7 @@ import { SITE_BY_ID } from './data/sites';
 import { AXIS_WEIGHTS, addRisk, clamp, ethicsOf, zeroRisk } from './risk';
 import {
   POOLS, RISK_AXES,
-  type Chain, type MarketAllocation, type Mineral, type PlayerState, type Pool, type Product, type RiskAxis, type RiskVector,
+  type Chain, type MarketAllocation, type Mineral, type PlayerState, type Pool, type Product, type RefinerTerms, type RiskAxis, type RiskVector,
 } from './types';
 
 // ───────── Tunables (calibrated by scripts/calibrate.ts; guarded by tests/) ─────────
@@ -14,6 +14,7 @@ export const TUNING = {
   weakestLinkPenalty: 0.25,
   baseRevenue: 205,
   roundBudget: 160,
+  startCash: 500, // every company starts with $5M in the bank
   auditCostFraction: 0.06, // of round budget
   switchCost: 6, // per switched slot
   blendCoordinationCost: 2.5, // per blended mineral, per round
@@ -50,6 +51,13 @@ export interface ChainMods {
   revealed?: Set<string>;
   leviathan?: boolean; // −15% shipping risk
 }
+
+/** What each refinery contract does to price and risk. */
+export const REFINER_TERMS: Record<RefinerTerms, { cost: number; risk: Partial<Record<RiskAxis, number>>; name: string; plain: string }> = {
+  cheap: { cost: 0.88, risk: { ENV: 14, LAB: 8 }, name: 'Cheapest deal', plain: '12% cheaper. The plant cuts corners: more pollution and worse conditions for workers.' },
+  standard: { cost: 1, risk: {}, name: 'Standard contract', plain: 'The normal price. Nothing changes.' },
+  clean: { cost: 1.12, risk: { ENV: -18, LAB: -8 }, name: 'Clean-power contract', plain: '12% more expensive. The plant must use clean electricity, treat its waste and allow inspections.' },
+};
 
 export function bomShares(product: Product): Record<string, number> {
   const tot = product.bom.reduce((a, b) => a + b.qty, 0);
@@ -88,7 +96,12 @@ export function chainComponents(chain: Chain, product: Product, mods: ChainMods 
     }
     const refId = chain.refiners[mineral];
     const ref = refId ? PROCESSOR_BY_ID[refId] : undefined;
-    if (ref) mk(`refiner:${mineral}`, 'refiner', ref.id, W.refining * ms, ref.costIndex, ref.risk, ref.hiddenRisk, ref.tags, ref.brand, { mineral });
+    if (ref) {
+      const t = REFINER_TERMS[chain.terms?.[mineral] ?? 'standard'];
+      const r = { ...ref.risk };
+      for (const [a, d] of Object.entries(t.risk) as [RiskAxis, number][]) r[a] = clamp(r[a] + d);
+      mk(`refiner:${mineral}`, 'refiner', ref.id, W.refining * ms, ref.costIndex * t.cost, r, ref.hiddenRisk, ref.tags, ref.brand, { mineral });
+    }
   }
   const forge = PROCESSOR_BY_ID[chain.forge];
   if (forge) mk('forge', 'forge', forge.id, W.forge, forge.costIndex, forge.risk, forge.hiddenRisk, forge.tags, forge.brand);

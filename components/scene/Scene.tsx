@@ -59,7 +59,7 @@ function focusLatLng(stage: Stage, focus: string | undefined, draft: Chain, even
   return undefined;
 }
 
-function CameraRig({ stage, target, reduced }: { stage: Stage; target?: [number, number]; reduced: boolean }) {
+function CameraRig({ stage, target, reduced, diving }: { stage: Stage; target?: [number, number]; reduced: boolean; diving?: boolean }) {
   const { camera } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const animating = useRef(true);
@@ -68,16 +68,17 @@ function CameraRig({ stage, target, reduced }: { stage: Stage; target?: [number,
     if (stage === 'unveiling' || stage === 'preview') return new THREE.Vector3(0, 1.9, 4.4);
     const dir = target ? latLngToVec3(target[0], target[1], 1).normalize() : camera.position.clone().normalize();
     // tilt slightly north for a pleasing three-quarter view; in extraction tilt south so the mine sits above the panel
+    if (diving) return dir.normalize().multiplyScalar(2.35);
     if (stage === 'extraction') dir.y -= 0.22; else dir.y += 0.15;
     return dir.normalize().multiplyScalar(rig.dist);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, target?.[0], target?.[1]]);
+  }, [stage, target?.[0], target?.[1], diving]);
 
   useEffect(() => { animating.current = true; }, [goal]);
 
   useFrame((_, dt) => {
     if (!animating.current) return;
-    const k = reduced ? 1 : Math.min(1, dt * 1.6);
+    const k = reduced ? 1 : Math.min(1, dt * (diving ? 2.4 : 1.6));
     // move along the sphere (slerp-ish) so flights arc around the globe instead of through it
     const cur = camera.position.clone();
     const len = THREE.MathUtils.lerp(cur.length(), goal.length(), k);
@@ -93,12 +94,12 @@ function CameraRig({ stage, target, reduced }: { stage: Stage; target?: [number,
       ref={controls}
       enablePan={false}
       enableZoom={stage !== 'unveiling' && stage !== 'preview'}
-      minDistance={3}
+      minDistance={diving ? 2.2 : 3}
       maxDistance={12}
       enableDamping
       dampingFactor={0.06}
       rotateSpeed={0.5}
-      autoRotate={rig.auto && !reduced}
+      autoRotate={rig.auto && !reduced && !diving}
       autoRotateSpeed={0.35}
       onStart={() => { animating.current = false; }}
     />
@@ -129,7 +130,10 @@ function World() {
     return out;
   }, [stage, lastEvents]);
 
-  const target = focusLatLng(stage, focus, draft, flare, lastEvents?.eventIds);
+  const dive = useGame((s) => s.dive);
+  const diveTarget = dive ? (SITE_BY_ID[dive.id]?.latLng ?? (PROCESSOR_BY_ID[dive.id] && (PROCESSOR_BY_ID[dive.id].latLng[0] || PROCESSOR_BY_ID[dive.id].latLng[1]) ? PROCESSOR_BY_ID[dive.id].latLng : undefined)
+    ?? (draft.forge ? PROCESSOR_BY_ID[draft.forge]?.latLng : undefined)) : undefined;
+  const target = diveTarget ?? focusLatLng(stage, focus, draft, flare, lastEvents?.eventIds);
   const rig = RIG[stage];
 
   const humanE = useMemo(() => {
@@ -156,7 +160,7 @@ function World() {
 
   return (
     <>
-      <CameraRig stage={stage} target={target} reduced={reduced} />
+      <CameraRig stage={stage} target={target} reduced={reduced} diving={!!dive} />
       <ambientLight intensity={0.25} />
       <directionalLight position={[5, 3, 5]} intensity={1.4} color="#EAF8FF" />
       <pointLight position={[-6, -2, -4]} intensity={30} color="#7A2BD6" />
@@ -168,7 +172,7 @@ function World() {
             selected={new Set([...chosenSites, ...(focus && SITE_BY_ID[focus] ? [focus] : [])])}
             dimOthers={dimOthers}
             onPick={(id) => {
-              if (stage === 'atlas' || stage === 'adjust') set({ focus: id, atlasMineral: SITE_BY_ID[id].mineral });
+              if (stage === 'atlas' || stage === 'adjust') { set({ atlasMineral: SITE_BY_ID[id].mineral }); useGame.getState().openDive(id, 'mine'); }
             }}
           />
           {showRefiners && REFINERS.map((r) => <Beacon key={r.id} latLng={r.latLng} E={ethicsOf(r.risk)} label={r.brand} />)}

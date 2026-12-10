@@ -1,4 +1,5 @@
 // Headless simulation: human policies for balancing, full-game runner, finalize (Reckoning + titles).
+import { awardTotal, computeAwards, type Award } from './awards';
 import { BOT_PROFILES, botTurn, enforceConstraints } from './bots';
 import { ENVOYS } from './data/envoys';
 import { PRODUCT_BY_ID } from './data/products';
@@ -66,6 +67,9 @@ export function humanTurn(g: GameState, p: PlayerState, policy: HumanPolicy, rng
 export interface FinalResult {
   playerId: string;
   reckoning: Reckoning;
+  /** Final score: company value plus any ethics-award prize money. This decides the winner. */
+  score: number;
+  awards: Award[];
   rank: number;
   cashRank: number;
   title: TitleId;
@@ -74,12 +78,14 @@ export interface FinalResult {
 
 export function finalize(g: GameState): FinalResult[] {
   const recks = g.players.map((p) => reckon(p, g.product));
-  const byEV = [...recks].sort((a, b) => b.enduringValue - a.enduringValue).map((r) => r.playerId);
+  const awards = computeAwards(g, recks);
+  const score = (id: string) => recks.find((r) => r.playerId === id)!.enduringValue + awardTotal(awards, id);
+  const byEV = [...recks].sort((a, b) => score(b.playerId) - score(a.playerId)).map((r) => r.playerId);
   const byCash = [...g.players].sort((a, b) => b.cash - a.cash).map((p) => p.id);
   return g.players.map((p, i) => {
     const ctx = { player: p, product: g.product, reckoning: recks[i], rank: byEV.indexOf(p.id) + 1, nPlayers: g.players.length, cashRank: byCash.indexOf(p.id) + 1 };
     const title = assignTitle(ctx);
-    return { playerId: p.id, reckoning: recks[i], rank: ctx.rank, cashRank: ctx.cashRank, title, read: characterRead(title, ctx) };
+    return { playerId: p.id, reckoning: recks[i], score: score(p.id), awards: awards.filter((x) => x.winnerId === p.id), rank: ctx.rank, cashRank: ctx.cashRank, title, read: characterRead(title, ctx) };
   });
 }
 

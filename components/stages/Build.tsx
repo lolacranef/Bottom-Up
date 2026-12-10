@@ -1,112 +1,32 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+// The four build steps (mines → refineries → factory → shipping) and the between-rounds review.
+// Every step has a big "what to do now" bar, money in plain sight, cards you can fly into, and an automatic next step.
+import { useEffect, useMemo, useState } from 'react';
 import { CARRIERS, FORGES, PROCESSOR_BY_ID, ROUTES, ROUTE_BY_ID, refinersFor } from '@/engine/data/processors';
-import { MINERAL_GLOW, MINERAL_LABEL } from '@/engine/data/products';
+import { MINERAL_LABEL } from '@/engine/data/products';
 import { SITE_BY_ID, sitesFor } from '@/engine/data/sites';
 import { cloneChain, diffSlots, peekNextCategory } from '@/engine/game';
 import { addRisk, ethicsOf } from '@/engine/risk';
-import { TUNING, auditCost, chainComponents, eChainOf, isChainComplete } from '@/engine/scoring';
-import { type Chain, type Mineral } from '@/engine/types';
+import { REFINER_TERMS, TUNING, chainComponents, eChainOf, isChainComplete } from '@/engine/scoring';
+import { type Chain, type Mineral, type RiskAxis, type RiskVector } from '@/engine/types';
 import { audio } from '@/lib/audio';
-import { mineFx } from '@/lib/mineFx';
-import { useGame } from '@/lib/store';
-import { Btn, BudgetBar, Divider, EBadge, RiskBreakdown } from '../ui/kit';
+import { useGame, type DiveKind, type Stage } from '@/lib/store';
+import { ROUTE_POINT, POOL_PORTS, ctrl, loadCountries, unwrap, type Geo, type Pt } from '@/lib/worldmap';
 import { Crystal } from './Intro';
-import { info, type Info } from './info';
-import { Companion, NextCTA } from '../ui/Companion';
-import { AuditButton } from '../ui/AuditModal';
+import { info } from './info';
+import { Companion } from '../ui/Companion';
+import { AutoNext, GuideBar, LEVEL_COLOR, LEVEL_ICON, Score, riskLine, roundPrice } from '../ui/Guide';
 import { money } from '@/engine/crises';
-import { Vista, vistaFor } from '../vista/Vista';
 
 // ───────── shared ─────────
 function useHuman() {
   useGame((s) => s.tick);
-  const h = useGame((s) => s.game?.players.find((p) => p.id === 'human'));
-  return h;
+  return useGame((s) => s.game?.players.find((p) => p.id === 'human'));
 }
 
-function visible(i: Info, revealed: boolean) {
-  const risk = revealed ? addRisk(i.risk, i.hidden) : i.risk;
-  return { risk, E: ethicsOf(risk), hiddenShown: revealed && !!i.hidden };
-}
-
-function OptionRow({ id, selected, onClick, share }: { id: string; selected: boolean; onClick: () => void; share?: number }) {
-  const h = useHuman();
+function visibleRisk(id: string, revealed: boolean): RiskVector {
   const i = info(id)!;
-  const v = visible(i, !!h?.revealed.has(id));
-  const assayer = h?.envoy === 'assayer';
-  const grade = i.grade === undefined ? null : assayer ? `${i.grade}` : i.grade >= 85 ? 'High' : i.grade >= 70 ? 'Medium' : 'Low';
-  return (
-    <button className={`option ${selected ? 'selected' : ''} ${v.E < 40 ? 'ember' : ''}`} onClick={() => { onClick(); audio.chime(v.E >= 60 ? 1.3 : 0.6); }} onFocus={onClick} aria-pressed={selected}
-      aria-label={`${i.label}, cost ${i.cost}, ethics ${Math.round(v.E)}`}>
-      <span style={{ fontSize: 16.5, fontWeight: 600, color: '#F3F7FA' }}>{i.label}{share !== undefined && share < 1 && <span className="chip gilt" style={{ marginLeft: 6 }}>{Math.round(share * 100)}%</span>}</span>
-      <EBadge E={v.E} hidden={v.hiddenShown} />
-      <span style={{ fontSize: 14, color: 'rgba(234,248,255,.82)' }}>{i.sub}{i.volatile && ' · ⟳'}</span>
-      <span className="num" style={{ fontSize: 14, textAlign: 'right', color: 'rgba(234,248,255,.85)' }}>cost {i.cost}{grade && ` · grade ${grade}`}</span>
-    </button>
-  );
-}
-
-function Dossier({ id }: { id?: string }) {
-  const h = useHuman();
-  const g = useGame((s) => s.game);
-  const carto = useGame((s) => s.cartoUsedRound);
-  if (!id) return <p className="muted narr" style={{ fontSize: 18 }}>Select an option to read its dossier.</p>;
-  const i = info(id);
-  if (!i) return null;
-  const revealed = !!h?.revealed.has(id);
-  const v = visible(i, revealed);
-  const canCarto = h?.envoy === 'cartographer' && !revealed && g && carto !== g.round;
-  return (
-    <div>
-      <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{i.label}</div>
-      {vistaFor(id) && <div style={{ margin: '10px 0 4px' }}><Vista key={id} spec={vistaFor(id)!} E={v.E} /></div>}
-      <RiskBreakdown risk={i.risk} hidden={revealed ? i.hidden : undefined} E={v.E} />
-      <p className="narr" style={{ fontSize: 18, lineHeight: 1.55, margin: '8px 0', color: '#F3F7FA' }}>{i.text}</p>
-      {revealed && i.hidden && <p className="chip violet">Violet smoke: hidden subtier risk revealed</p>}
-      {!revealed && <p style={{ fontSize: 14.5, color: 'rgba(234,248,255,.78)' }}>Subtier: unaudited. A Traceability Audit reveals what lies upstream.</p>}
-      {canCarto && <p style={{ fontSize: 14.5, color: 'var(--gilt)' }}>✧ Your Cartographer can reveal this option’s hidden risk (left).</p>}
-      {i.sources && i.sources.length > 0 && (
-        <div style={{ marginTop: 8 }}>
-          {i.sources.map((s) => <div key={s.url} style={{ fontSize: 14 }}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="muted">({s.date})</span></div>)}
-        </div>
-      )}
-      {i.verify && !i.text.includes('verify') && <p className="muted" style={{ fontSize: 13.5 }}>Stated from general knowledge; flagged for verification.</p>}
-    </div>
-  );
-}
-
-function Panel({ title, chapter, children }: { title: string; chapter: string; children: React.ReactNode }) {
-  return (
-    <div className="glass scroll side-panel" style={{ position: 'absolute', right: 22, top: 78, bottom: 48, width: 'min(620px, 44vw)', padding: '24px 26px', animation: 'rise .7s ease both', background: 'linear-gradient(180deg, rgba(22,18,56,.88), rgba(12,10,34,.92))' }}>
-      <div className="italiana" style={{ fontSize: 13, color: 'var(--gilt)' }}>{chapter}</div>
-      <h2 className="hero" style={{ fontSize: 34, margin: '2px 0 12px', fontStyle: 'italic' }}>{title}</h2>
-      {children}
-    </div>
-  );
-}
-
-function Footer({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="glass" style={{ position: 'absolute', left: 22, top: 82, maxWidth: 'calc(100vw - min(620px, 44vw) - 66px)', padding: '10px 18px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-      {children}
-    </div>
-  );
-}
-
-function BudgetAndAudit() {
-  const draftCost = useGame((s) => s.draftCost);
-  const audit = useGame((s) => s.audit);
-  const h = useHuman();
-  useGame((s) => s.draft);
-  const cost = draftCost();
-  const canAudit = cost + auditCost() <= TUNING.roundBudget;
-  return (
-    <>
-      <BudgetBar cost={cost} budget={TUNING.roundBudget} />
-      <AuditButton />
-    </>
-  );
+  return revealed ? addRisk(i.risk, i.hidden) : i.risk;
 }
 
 const draftE = (draft: Chain, revealed?: Set<string>) => {
@@ -123,349 +43,389 @@ function setDraft(mut: (c: Chain) => void) {
   set({ draft: c });
 }
 
-// ───────── 05 · Site Atlas ─────────
-function EthicsKey() {
+/** After a step: go on to the next one, or straight back to the review if the player came here to change one thing. */
+function useNext(next: Stage) {
+  const go = useGame((s) => s.go);
+  const editing = useGame((s) => s.editing);
+  const set = useGame((s) => s.set);
+  return {
+    label: editing ? 'Back to your review' : NEXT_LABEL[next] ?? 'Next',
+    go: () => { if (editing) { set({ editing: false }); go('adjust'); } else go(next); },
+  };
+}
+const NEXT_LABEL: Partial<Record<Stage, string>> = { refinery: 'Next: refineries', forge: 'Next: the factory', passage: 'Next: shipping', preview: 'Next: look at your product' };
+
+function useBlocked() {
+  useGame((s) => s.draft);
+  useGame((s) => s.tick);
+  const cost = useGame((s) => s.draftCost)();
+  const limit = useGame((s) => s.spendLimit)();
+  return cost > limit ? `Too expensive by ${money(cost - limit)}. Swap something for a cheaper option.` : undefined;
+}
+
+const METHOD_WORD: Record<string, string> = {
+  open_pit: 'Open-pit mine', brine: 'Salt-water ponds', underground: 'Underground mine', hpal: 'Acid-cooking plant',
+  recycled: 'Recycling plant', lab: 'Grown in a lab', artisanal: 'Hand-dug mine', isl: 'Chemical leaching',
+};
+
+/** The one thing a beginner most needs to know: the worst risk here, in a sentence. */
+function WorstLine({ risk, axes }: { risk: RiskVector; axes?: RiskAxis[] }) {
+  const list = (axes ?? (['LAB', 'CON', 'GOV', 'ENV', 'SAN', 'CHK'] as RiskAxis[]));
+  const worst = list.slice().sort((a, b) => risk[b] - risk[a])[0];
+  const { text, level } = riskLine(worst, risk[worst]);
   return (
-    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 12, padding: '10px 14px', borderRadius: 12, background: 'rgba(7,6,26,.45)', border: '1px solid var(--mist)', fontSize: 14, color: 'rgba(234,248,255,.88)' }}>
-      <span><b>Ethics score</b> 0–100: higher is cleaner and worth more long-term.</span>
-      <span style={{ color: 'var(--veyra-teal)' }}>✦ 60+ clean</span>
-      <span style={{ color: 'var(--gilt)' }}>◇ 40–59 mixed</span>
-      <span style={{ color: 'var(--ember)' }}>▲ under 40 risky</span>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 15.5, lineHeight: 1.35, marginTop: 6 }}>
+      <span style={{ flex: '0 0 22px', height: 22, borderRadius: 11, display: 'grid', placeItems: 'center', background: LEVEL_COLOR[level], color: '#140C1E', fontWeight: 900, fontSize: 13 }}>{LEVEL_ICON[level]}</span>
+      <span>{level === 0 ? 'Good news: ' : 'Watch out: '}{text}</span>
     </div>
   );
 }
 
-function SitePicker() {
-  const g = useGame((s) => s.game);
-  const draft = useGame((s) => s.draft);
-  const mineral = useGame((s) => s.atlasMineral);
-  const focus = useGame((s) => s.focus);
-  const set = useGame((s) => s.set);
-  const say = useGame((s) => s.say);
+function OptionCard({ id, kind, chosen, share, extra, price, quick, visitLabel }: {
+  id: string; kind: DiveKind; chosen: boolean; share?: number; extra?: React.ReactNode; price: number; quick?: () => void; visitLabel: string;
+}) {
   const h = useHuman();
-  if (!g || !mineral) return null;
-  const picks = draft.sites[mineral] ?? [];
-  const primary = picks.slice().sort((a, b) => b.share - a.share)[0]?.siteId;
-  const focusSite = focus && SITE_BY_ID[focus]?.mineral === mineral ? focus : primary;
-  const assign = (id: string) => {
-    setDraft((c) => { c.sites[mineral] = [{ siteId: id, share: 1 }]; });
-    const after = useGame.getState().draft;
-    const next = g.product.bom.find((b) => b.mineral !== mineral && !(after.sites[b.mineral]?.length));
-    if (next) setTimeout(() => set({ atlasMineral: next.mineral, focus: undefined }), 650);
-    const E = ethicsOf(h?.revealed.has(id) ? addRisk(SITE_BY_ID[id].risk, SITE_BY_ID[id].hiddenRisk) : SITE_BY_ID[id].risk);
-    say(E >= 60 ? 'pick_clean' : 'pick_ember');
-  };
-  const blend = (id: string) => setDraft((c) => { c.sites[mineral] = [{ siteId: primary!, share: 0.7 }, { siteId: id, share: 0.3 }]; });
+  const openDive = useGame((s) => s.openDive);
+  const set = useGame((s) => s.set);
+  const i = info(id)!;
+  const risk = visibleRisk(id, !!h?.revealed.has(id));
+  const E = ethicsOf(risk);
+  const site = SITE_BY_ID[id];
+  const proc = PROCESSOR_BY_ID[id];
+  const sub = site ? `${METHOD_WORD[site.method] ?? 'Mine'} · ${site.country}` : proc ? `${proc.location}` : i.sub;
   return (
-    <>
-      <div className="tabs" role="tablist">
-        {g.product.bom.map(({ mineral: m }) => {
-          const p = draft.sites[m];
-          const e = p?.length ? Math.min(...p.map((x) => ethicsOf(SITE_BY_ID[x.siteId].risk))) : null;
-          return (
-            <button key={m} role="tab" aria-selected={m === mineral} className={`tab ${m === mineral ? 'active' : ''}`} onClick={() => set({ atlasMineral: m, focus: draft.sites[m]?.[0]?.siteId })}>
-              <span className="dot" style={{ background: e === null ? 'rgba(234,248,255,.2)' : e >= 60 ? 'var(--veyra-teal)' : e >= 40 ? 'var(--gilt)' : 'var(--ember)' }} />
-              {MINERAL_LABEL[m]}
-            </button>
-          );
-        })}
-      </div>
-      <EthicsKey />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 8px' }}>
-        <Crystal mineral={mineral} size={16} />
-        <span style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>Pick one mine, or split between two so one problem can’t stop all your supply.</span>
-      </div>
-      <div style={{ display: 'grid', gap: 8 }}>
-        {sitesFor(mineral).map((s) => {
-          const pick = picks.find((x) => x.siteId === s.id);
-          return <OptionRow key={s.id} id={s.id} selected={!!pick} share={pick?.share} onClick={() => set({ focus: s.id })} />;
-        })}
-      </div>
-      <Divider label="About this mine" />
-      <Dossier id={focusSite} />
-      {focusSite && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-          <Btn small primary onClick={() => assign(focusSite)}>{primary === focusSite && picks.length === 1 ? 'Chosen ✓' : 'Buy from this mine'}</Btn>
-          {primary && primary !== focusSite && <Btn small onClick={() => blend(focusSite)} title={`Small coordination cost (+${TUNING.blendCoordinationCost}/round)`}>Split 70/30 with your current mine</Btn>}
+    <div className={`qcard ${chosen ? 'chosen' : ''}`} onMouseEnter={() => set({ focus: id })}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
+        <div>
+          <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.15 }}>
+            {chosen && <span style={{ color: 'var(--veyra-teal)' }}>✓ </span>}{i.label}
+            {share !== undefined && share < 1 && <span className="chip gilt" style={{ marginLeft: 8, fontSize: 12 }}>{Math.round(share * 100)}%</span>}
+          </div>
+          <div style={{ fontSize: 15, color: 'rgba(255,244,222,.82)', marginTop: 2 }}>📍 {sub}</div>
         </div>
-      )}
-    </>
+        <Score E={E} size="sm" />
+      </div>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'baseline', marginTop: 6, fontSize: 15.5 }}>
+        <span>Costs <b className="num" style={{ color: 'var(--gilt)', fontSize: 18 }}>{money(price)}</b> a round</span>
+        {extra}
+      </div>
+      <WorstLine risk={risk} />
+      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        <button className="btn primary" onClick={() => { audio.whoosh(); openDive(id, kind); }}>{visitLabel} →</button>
+        {quick && !chosen && <button className="btn small" onClick={() => { quick(); audio.chime(E >= 60 ? 1.3 : 0.7); }}>Pick without visiting</button>}
+      </div>
+    </div>
   );
 }
 
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="glass scroll side-panel" style={{ position: 'absolute', right: 22, top: 78, bottom: 48, width: 'min(620px, 44vw)', padding: '20px 22px', animation: 'rise .7s ease both', background: 'linear-gradient(180deg, rgba(22,18,56,.9), rgba(12,10,34,.94))' }}>
+      <h3 className="hero" style={{ fontSize: 26, margin: '0 0 12px' }}>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function MineralChips({ done, current, onPick }: { done: (m: Mineral) => boolean; current?: Mineral; onPick: (m: Mineral) => void }) {
+  const g = useGame((s) => s.game);
+  if (!g) return null;
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '4px 0 10px' }}>
+      {g.product.bom.map(({ mineral: m }) => (
+        <button key={m} className={`min-chip ${m === current ? 'on' : ''} ${done(m) ? 'done' : ''}`} onClick={() => onPick(m)}>
+          <Crystal mineral={m} size={14} /> {MINERAL_LABEL[m]} {done(m) ? '✓' : ''}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ───────── Step 1 · Mines ─────────
 export function AtlasStage() {
   const g = useGame((s) => s.game);
   const draft = useGame((s) => s.draft);
-  const go = useGame((s) => s.go);
-  const draftCost = useGame((s) => s.draftCost);
+  const mineral = useGame((s) => s.atlasMineral);
+  const set = useGame((s) => s.set);
+  const say = useGame((s) => s.say);
   const h = useHuman();
-  if (!g) return null;
+  const next = useNext('refinery');
+  const blocked = useBlocked();
+  if (!g || !mineral) return null;
+  const picks = draft.sites[mineral] ?? [];
   const allSites = g.product.bom.every((b) => (draft.sites[b.mineral]?.length ?? 0) > 0);
+  const n = g.product.bom.length;
+  const doneN = g.product.bom.filter((b) => draft.sites[b.mineral]?.length).length;
+  const quick = (id: string) => {
+    setDraft((c) => { c.sites[mineral] = [{ siteId: id, share: 1 }]; });
+    const after = useGame.getState().draft;
+    const nx = g.product.bom.find((b) => !(after.sites[b.mineral]?.length));
+    if (nx) setTimeout(() => set({ atlasMineral: nx.mineral, focus: undefined }), 500);
+    say(ethicsOf(visibleRisk(id, !!h?.revealed.has(id))) >= 60 ? 'pick_clean' : 'pick_ember');
+  };
   return (
     <div className="stage">
-      <Footer>
-        <BudgetAndAudit />
-        <span className="muted" style={{ fontSize: 13 }}>Chain ethics <span className="num">{Object.values(draft.sites).some((x) => x?.length) ? Math.round(draftE(draft, h?.revealed)) : '—'}</span></span>
-        <Btn primary small disabled={!allSites || draftCost() > TUNING.roundBudget} onClick={() => go('extraction')}>Start mining</Btn>
-      </Footer>
+      <GuideBar step={`Step 1 of 4 · Mines · ${doneN} of ${n} done`} title={`Where will your ${MINERAL_LABEL[mineral]} come from?`}
+        doNow={<>Your product needs {n} raw materials. Pick a mine for each one. Press <b>Visit</b> on a mine (right) to fly there and look around first.</>}
+        extra={<MineralChips current={mineral} done={(m) => !!draft.sites[m]?.length} onPick={(m) => set({ atlasMineral: m, focus: undefined })} />} />
       <Companion />
-      <NextCTA ready={allSites} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick a cheaper mine' : 'Start mining'} hint={`Every mineral has a mine. Your ethics score so far: ${Math.round(draftE(draft, h?.revealed))}.`} onGo={() => { if (draftCost() <= TUNING.roundBudget) go('extraction'); }} />
-      <Panel chapter="Step 1 of 4 · Mines" title="Choose where each mineral is mined">
-        <SitePicker />
+      <AutoNext ready={allSites} blocked={blocked} label={next.label} onGo={next.go} />
+      <Panel title={`Mines for ${MINERAL_LABEL[mineral]}`}>
+        <p style={{ fontSize: 15.5, margin: '0 0 12px' }}>Cheaper mines usually come with bigger risks. When world events hit, risky suppliers cost you much more.</p>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {sitesFor(mineral).map((s) => {
+            const pick = picks.find((x) => x.siteId === s.id);
+            const grade = s.grade >= 85 ? 'High' : s.grade >= 70 ? 'Medium' : 'Low';
+            return <OptionCard key={s.id} id={s.id} kind="mine" chosen={!!pick} share={pick?.share} price={roundPrice(s.id)}
+              extra={<span>Ore quality <b>{h?.envoy === 'assayer' ? s.grade : grade}</b></span>} quick={() => quick(s.id)} visitLabel="Visit this mine" />;
+          })}
+        </div>
       </Panel>
     </div>
   );
 }
 
-// ───────── 06 · Extraction ─────────
-const METHOD_COPY: Record<string, { verb: string; scene: string; sober?: boolean }> = {
-  open_pit: { verb: 'Hold to blast the rock', scene: 'An open-pit mine: huge terraced holes dug from the surface. Cheap at scale, hard on the land around it.' },
-  brine: { verb: 'Hold to evaporate the brine', scene: 'Salty underground water is pumped into ponds and left to dry in the sun until lithium is left behind. It uses huge amounts of water in a desert.' },
-  underground: { verb: 'Hold to drill the tunnel', scene: 'An underground mine: tunnels follow the ore deep below. Less surface damage, more danger for miners.' },
-  hpal: { verb: 'Hold to build pressure', scene: 'Ore is cooked in acid under high heat and pressure, often powered by coal. Fast and cheap, but polluting.' },
-  recycled: { verb: 'Hold to break down old devices', scene: 'Old batteries and electronics are taken apart and their metals recovered. No new mine needed.' },
-  lab: { verb: 'Hold to grow the crystal', scene: 'The material is grown in a lab from raw carbon, atom by atom. Clean, but energy-hungry.' },
-  artisanal: { verb: '', scene: 'Small hand-dug tunnels, often without safety gear, sometimes worked by children. There is no mini-game here: this is not a game for the people who do this work.', sober: true },
-  isl: { verb: '', scene: 'Chemicals are pumped into the hillside to dissolve the ore. They leak into soil and rivers, and the plants die.', sober: true },
-};
-
+/** Kept so old links into "extraction" still land somewhere sensible: digging now happens inside each mine visit. */
 export function ExtractionStage() {
-  const g = useGame((s) => s.game);
-  const draft = useGame((s) => s.draft);
   const go = useGame((s) => s.go);
-  const set = useGame((s) => s.set);
-  const reduced = useGame((s) => s.settings.reducedMotion);
-  const sites = Object.values(draft.sites).flatMap((x) => x ?? []).map((x) => SITE_BY_ID[x.siteId]);
-  const [k, setK] = useState(0);
-  const [charge, setCharge] = useState(0);
-  const [gems, setGems] = useState(0);
-  const holding = useRef(false);
-  const site = sites[k];
-  const copy = site ? METHOD_COPY[site.method] : undefined;
-  useEffect(() => { if (site) set({ focus: site.id }); setCharge(0); setGems(0); }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chargeRef = useRef(0);
-  useEffect(() => {
-    if (copy?.sober) { const t = setTimeout(() => setGems(Math.round(site!.grade / 10)), reduced ? 0 : 1800); return () => clearTimeout(t); }
-    let raf = 0;
-    chargeRef.current = 0;
-    const loop = () => {
-      let n = holding.current ? Math.min(1, chargeRef.current + 0.014) : Math.max(0, chargeRef.current - 0.03);
-      if (n >= 1 && holding.current) {
-        holding.current = false;
-        n = 0;
-        mineFx.burst++;
-        audio.drill(0);
-        audio.thud();
-        const count = Math.round(site!.grade / 10);
-        for (let i = 0; i < count; i++) setTimeout(() => { setGems((x) => x + 1); audio.chime(0.7 + i * 0.08); }, 250 + i * 90);
-      } else audio.drill(n);
-      chargeRef.current = n;
-      mineFx.charge = n;
-      setCharge(n);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); mineFx.charge = 0; audio.drill(0); };
-  }, [k, copy?.sober]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!g || !site || !copy) return null;
-  const E = ethicsOf(site.risk);
-  const done = gems > 0;
-  return (
-    <div className="stage">
-      {vistaFor(site.id) && (
-        <div className="glass" style={{ position: 'absolute', left: 22, top: 96, width: 'min(400px, 28vw)', padding: 10, animation: 'rise .6s ease both' }}>
-          <div className="italiana" style={{ fontSize: 11.5, color: 'var(--gilt)', margin: '2px 4px 8px' }}>On the ground</div>
-          <Vista key={site.id} spec={vistaFor(site.id)!} E={E} />
-        </div>
-      )}
-      <div className="glass" style={{ position: 'absolute', left: '50%', bottom: 60, transform: 'translateX(-50%)', width: 640, padding: 24, textAlign: 'center' }}>
-        <div className="italiana" style={{ fontSize: 12, color: 'var(--gilt)' }}>VI · Extraction · {k + 1} / {sites.length}</div>
-        <div className="hero" style={{ fontSize: 26, fontStyle: 'italic' }}>{site.name}</div>
-        <p className="narr" style={{ fontSize: 17, color: copy.sober ? 'var(--muted)' : undefined }}>{copy.scene}</p>
-        {E >= 70 && !copy.sober && <p className="muted" style={{ fontSize: 13 }}>Restored green terraces, worker safety lights and a community water monitor stand at the edge of the pit.</p>}
-        {E < 40 && !copy.sober && <p style={{ fontSize: 13, color: 'var(--ember)' }}>Smoke hangs low. The safety lights are off.</p>}
-        {!copy.sober && !done && (
-          <button
-            className="btn primary"
-            onPointerDown={() => (holding.current = true)} onPointerUp={() => (holding.current = false)} onPointerLeave={() => (holding.current = false)}
-            onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') holding.current = true; }} onKeyUp={() => (holding.current = false)}
-            style={{ width: 320, background: `linear-gradient(90deg, rgba(60,242,214,.35) ${charge * 100}%, rgba(7,7,11,.5) ${charge * 100}%)` }}
-          >
-            {charge > 0.02 ? `${copy.verb.replace(/^Hold (to )?/, '').replace(/^./, (c) => c.toUpperCase())} · ${Math.round(charge * 100)}%` : copy.verb}
-          </button>
-        )}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, minHeight: 40, marginTop: 14, flexWrap: 'wrap' }} aria-live="polite">
-          {Array.from({ length: gems }).map((_, i) => (
-            <span key={i} style={{ animation: 'rise .4s ease both' }}><Crystal mineral={site.mineral} size={18} /></span>
-          ))}
-        </div>
-        {done && <div className="num" style={{ color: 'var(--gilt)' }}>Yield · {gems} / 10</div>}
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 12 }}>
-          <Btn small onClick={() => go('refinery')}>Skip scenes</Btn>
-          <Btn small primary disabled={!done} onClick={() => (k + 1 < sites.length ? setK(k + 1) : go('refinery'))}>{k + 1 < sites.length ? 'Next mine' : 'Next: refiners'}</Btn>
-        </div>
-      </div>
-    </div>
-  );
+  useEffect(() => { go('refinery'); }, [go]);
+  return null;
 }
 
-// ───────── 07 · Refinery ─────────
-function RefinerPicker() {
-  const g = useGame((s) => s.game);
-  const draft = useGame((s) => s.draft);
-  const focus = useGame((s) => s.focus);
-  const set = useGame((s) => s.set);
-  const [m, setM] = useState<Mineral | undefined>(g?.product.bom[0].mineral);
-  if (!g || !m) return null;
-  const chosen = draft.refiners[m];
-  const f = focus && PROCESSOR_BY_ID[focus]?.kind === 'refiner' ? focus : chosen;
-  return (
-    <>
-      <div className="tabs">
-        {g.product.bom.map(({ mineral }) => (
-          <button key={mineral} className={`tab ${mineral === m ? 'active' : ''}`} onClick={() => { setM(mineral); set({ focus: draft.refiners[mineral] }); }}>
-            <span className="dot" style={{ background: draft.refiners[mineral] ? 'var(--veyra-teal)' : 'rgba(234,248,255,.2)' }} />{MINERAL_LABEL[mineral]}
-          </button>
-        ))}
-      </div>
-      <p style={{ fontSize: 15, color: 'rgba(234,248,255,.85)' }}>China refines most of the world’s critical minerals. That makes Chinese refiners cheap and fast, but China can block exports at any time.</p>
-      <div style={{ display: 'grid', gap: 8 }}>
-        {refinersFor(m).map((r) => <OptionRow key={r.id} id={r.id} selected={chosen === r.id} onClick={() => set({ focus: r.id })} />)}
-      </div>
-      <Divider label="About this refiner" />
-      <Dossier id={f} />
-      {f && PROCESSOR_BY_ID[f] && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-          <Btn small primary onClick={() => {
-            setDraft((c) => { c.refiners[m] = f; });
-            const after = useGame.getState().draft;
-            const next = g.product.bom.find((b) => !after.refiners[b.mineral]);
-            if (next) setTimeout(() => { setM(next.mineral); set({ focus: undefined }); }, 650);
-          }}>{chosen === f ? 'Refining here ✓' : `Refine ${MINERAL_LABEL[m]} here`}</Btn>
-          <Btn small onClick={() => setDraft((c) => { for (const b of g.product.bom) if (refinersFor(b.mineral).some((x) => x.id === f)) c.refiners[b.mineral] = f; })}>Use it for every mineral it can refine</Btn>
-        </div>
-      )}
-    </>
-  );
-}
-
+// ───────── Step 2 · Refineries ─────────
 export function RefineryStage() {
   const g = useGame((s) => s.game);
   const draft = useGame((s) => s.draft);
-  const go = useGame((s) => s.go);
-  const draftCost = useGame((s) => s.draftCost);
-  if (!g) return null;
-  const ok = g.product.bom.every((b) => draft.refiners[b.mineral]);
-  return (
-    <div className="stage">
-      <Footer><BudgetAndAudit /><Btn primary small disabled={!ok || draftCost() > TUNING.roundBudget} onClick={() => go('forge')}>Next: factory</Btn></Footer>
-      <Companion />
-      <NextCTA ready={ok} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Next: choose a factory'} hint="Every mineral has a refiner." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('forge'); }} />
-      <Panel chapter="Step 2 of 4 · Refiners" title="Choose who cleans and processes each mineral"><RefinerPicker /></Panel>
-    </div>
-  );
-}
-
-// ───────── 08 · Forge ─────────
-function ForgePicker() {
-  const draft = useGame((s) => s.draft);
-  const focus = useGame((s) => s.focus);
-  const set = useGame((s) => s.set);
-  const f = focus && PROCESSOR_BY_ID[focus]?.kind === 'forge' ? focus : draft.forge || undefined;
-  return (
-    <>
-      <div style={{ display: 'grid', gap: 8 }}>
-        {FORGES.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.forge === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.forge = r.id; }); }} />)}
-      </div>
-      <Divider label="About this factory" />
-      <Dossier id={f} />
-    </>
-  );
-}
-
-export function ForgeStage() {
-  const draft = useGame((s) => s.draft);
-  const go = useGame((s) => s.go);
-  const draftCost = useGame((s) => s.draftCost);
-  return (
-    <div className="stage">
-      <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.forge || draftCost() > TUNING.roundBudget} onClick={() => go('passage')}>Next: shipping</Btn></Footer>
-      <Companion />
-      <NextCTA ready={!!draft.forge} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Next: choose shipping'} hint="Your factory is chosen." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('passage'); }} />
-      <Panel chapter="Step 3 of 4 · Factory" title="Choose where your product is built"><ForgePicker /></Panel>
-    </div>
-  );
-}
-
-// ───────── 09 · Passage ─────────
-function PassagePicker() {
-  const draft = useGame((s) => s.draft);
-  const focus = useGame((s) => s.focus);
+  const mineral = useGame((s) => s.atlasMineral);
   const set = useGame((s) => s.set);
   const h = useHuman();
+  const next = useNext('forge');
+  const blocked = useBlocked();
+  useEffect(() => {
+    const d = useGame.getState().draft;
+    const first = g?.product.bom.find((b) => !d.refiners[b.mineral]) ?? g?.product.bom[0];
+    if (first) set({ atlasMineral: first.mineral, focus: undefined });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!g || !mineral) return null;
+  const ok = g.product.bom.every((b) => draft.refiners[b.mineral]);
+  const doneN = g.product.bom.filter((b) => draft.refiners[b.mineral]).length;
+  const quick = (id: string) => {
+    setDraft((c) => { c.refiners[mineral] = id; c.terms = { ...(c.terms ?? {}), [mineral]: 'standard' }; });
+    const after = useGame.getState().draft;
+    const nx = g.product.bom.find((b) => !after.refiners[b.mineral]);
+    if (nx) setTimeout(() => set({ atlasMineral: nx.mineral, focus: undefined }), 500);
+  };
   return (
-    <>
-      <div className="italiana" style={{ fontSize: 12 }}>Shipping company</div>
-      <div style={{ display: 'grid', gap: 8, margin: '8px 0 14px' }}>
-        {CARRIERS.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.carrier === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.carrier = r.id; }); }} />)}
+    <div className="stage">
+      <GuideBar step={`Step 2 of 4 · Refineries · ${doneN} of ${g.product.bom.length} done`} title={`Who will clean up your ${MINERAL_LABEL[mineral]}?`}
+        doNow={<>Raw ore must be melted and purified before it can be used. These are price quotes from refineries. Press <b>Tour the plant</b> to visit one and agree a contract.</>}
+        extra={<MineralChips current={mineral} done={(m) => !!draft.refiners[m]} onPick={(m) => set({ atlasMineral: m, focus: undefined })} />} />
+      <Companion />
+      <AutoNext ready={ok} blocked={blocked} label={next.label} onGo={next.go} />
+      <Panel title={`Price quotes for refining ${MINERAL_LABEL[mineral]}`}>
+        <p style={{ fontSize: 15.5, margin: '0 0 12px' }}>China refines most of the world’s critical minerals: cheap and fast, but China can stop exports at any time.</p>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {refinersFor(mineral).map((r) => {
+            const risk = visibleRisk(r.id, !!h?.revealed.has(r.id));
+            const power = risk.ENV >= 60 ? 'Coal power' : risk.ENV >= 35 ? 'Mixed power' : 'Clean power';
+            const t = draft.refiners[mineral] === r.id ? draft.terms?.[mineral] : undefined;
+            return <OptionCard key={r.id} id={r.id} kind="refinery" chosen={draft.refiners[mineral] === r.id} price={roundPrice(r.id, mineral, t ?? 'standard')}
+              extra={<span>⚡ {power} · {r.speed} {t && t !== 'standard' && <span className="chip gilt" style={{ fontSize: 12 }}>{REFINER_TERMS[t].name}</span>}</span>}
+              quick={() => quick(r.id)} visitLabel="Tour the plant" />;
+          })}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+// ───────── Step 3 · Factory ─────────
+export function ForgeStage() {
+  const draft = useGame((s) => s.draft);
+  const next = useNext('passage');
+  const blocked = useBlocked();
+  return (
+    <div className="stage">
+      <GuideBar step="Step 3 of 4 · Factory" title="Where will your product be built?"
+        doNow={<>Pick one factory to put everything together. Press <b>Visit</b> to walk the factory floor first.</>} />
+      <Companion />
+      <AutoNext ready={!!draft.forge} blocked={blocked} label={next.label} onGo={next.go} />
+      <Panel title="Factories that can build it">
+        <div style={{ display: 'grid', gap: 10 }}>
+          {FORGES.map((f) => <OptionCard key={f.id} id={f.id} kind="factory" chosen={draft.forge === f.id} price={roundPrice(f.id)}
+            extra={<span>Builds at <b>{f.speed}</b> speed</span>} quick={() => setDraft((c) => { c.forge = f.id; })} visitLabel="Visit the factory" />)}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+// ───────── Step 4 · Shipping ─────────
+function RoutePlanner() {
+  const draft = useGame((s) => s.draft);
+  const h = useHuman();
+  const [geo, setGeo] = useState<Geo | null>(null);
+  const [hover, setHover] = useState<string>();
+  useEffect(() => { loadCountries().then(setGeo); }, []);
+  const plan = useMemo(() => {
+    const forge = PROCESSOR_BY_ID[draft.forge];
+    const o: Pt = [forge?.latLng[1] ?? 120, -(forge?.latLng[0] ?? 30)];
+    const eu = POOL_PORTS.EU.latLng;
+    const routes = ROUTES.map((r) => {
+      const wp = ROUTE_POINT[r.id] ?? [10, 60];
+      const w: Pt = [unwrap(wp[1], o[0]), -wp[0]];
+      const d: Pt = [unwrap(eu[1], w[0]), -eu[0]];
+      return { r, w, d };
+    });
+    const xs = [o[0], ...routes.flatMap((x) => [x.w[0], x.d[0]])];
+    return { o, routes, minX: Math.min(...xs) - 34, maxX: Math.max(...xs) + 34 };
+  }, [draft.forge]);
+  const width = plan.maxX - plan.minX;
+  const sc = width / 300;
+  const pilot = h?.envoy === 'leviathan_pilot';
+  const choose = (id: string) => { setDraft((c) => { c.route = id; }); audio.chime(ethicsOf(ROUTE_BY_ID[id].risk) >= 60 ? 1.3 : 0.6); };
+  const shown = hover ?? draft.route;
+  const sr = shown ? ROUTE_BY_ID[shown] : undefined;
+  return (
+    <div>
+      <div style={{ borderRadius: 14, overflow: 'hidden', background: 'rgba(6,8,30,.9)', border: '1px solid var(--mist)' }}>
+        {!geo ? <div style={{ padding: 40, textAlign: 'center' }}>Drawing the map…</div> : (
+          <svg viewBox={`${plan.minX} -82 ${width} 140`} width="100%" style={{ display: 'block', aspectRatio: `${width} / 140` }} aria-label="Sea routes map">
+            {[-360, 0, 360].map((off) => <g key={off} transform={`translate(${off} 0)`}>{geo.map((c, i) => <path key={i} d={c.d} fill="#1C2650" stroke="#3A4A8A" strokeWidth={0.25 * sc} />)}</g>)}
+            {plan.routes.map(({ r, w, d }) => {
+              const E = ethicsOf(r.risk);
+              const col = E >= 60 ? '#3CF2D6' : E >= 40 ? '#FFD36B' : '#FF6A55';
+              const on = draft.route === r.id, hv = hover === r.id;
+              const path = `M${plan.o[0]},${plan.o[1]} Q${ctrl(plan.o, w).join(',')} ${w[0]},${w[1]} Q${ctrl(w, d).join(',')} ${d[0]},${d[1]}`;
+              return (
+                <g key={r.id} style={{ cursor: 'pointer' }} onClick={() => choose(r.id)} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(undefined)}>
+                  <path d={path} fill="none" stroke="transparent" strokeWidth={6 * sc} />
+                  <path d={path} fill="none" stroke={col} strokeOpacity={on || hv ? 1 : 0.45} strokeWidth={(on ? 1.6 : hv ? 1.2 : 0.6) * sc} strokeDasharray={on ? undefined : `${2 * sc} ${1.5 * sc}`} />
+                  <circle cx={w[0]} cy={w[1]} r={(on ? 2.4 : 1.6) * sc} fill={col} />
+                  {(on || hv) && <text x={w[0]} y={w[1] - 4 * sc} fill="#FFF4DE" fontSize={4.6 * sc} fontWeight={800} textAnchor="middle" stroke="#07061A" strokeWidth={0.8 * sc} paintOrder="stroke">{r.name.split(' (')[0]} · {r.days} days</text>}
+                </g>
+              );
+            })}
+            <circle cx={plan.o[0]} cy={plan.o[1]} r={2.4 * sc} fill="#FFF1B8" />
+            <text x={plan.o[0]} y={plan.o[1] + 7 * sc} fill="#FFF1B8" fontSize={4.4 * sc} textAnchor="middle" fontWeight={800}>Your factory</text>
+          </svg>
+        )}
       </div>
-      <div className="italiana" style={{ fontSize: 12 }}>Sea route</div>
-      <div style={{ display: 'grid', gap: 8, margin: '8px 0' }}>
-        {ROUTES.map((r) => <OptionRow key={r.id} id={r.id} selected={draft.route === r.id} onClick={() => { set({ focus: r.id }); setDraft((c) => { c.route = r.id; }); }} />)}
+      <p style={{ fontSize: 14.5, margin: '6px 0 10px', color: 'rgba(255,244,222,.8)' }}>Click a line on the map or a route below. Green lines are safe, yellow is mixed, red is dangerous.</p>
+      {sr && (
+        <div className="visit-step" style={{ marginBottom: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b style={{ fontSize: 19 }}>{sr.name}</b><Score E={ethicsOf(sr.risk)} size="sm" /></div>
+          <div style={{ fontSize: 15.5, margin: '4px 0' }}>⏱ {sr.days} days at sea · price ×{sr.costMod.toFixed(2)}</div>
+          <div style={{ fontSize: 15.5 }}>{sr.notes}</div>
+          <WorstLine risk={sr.risk} axes={['CHK', 'CON', 'SAN', 'ENV']} />
+        </div>
+      )}
+      <div style={{ display: 'grid', gap: 6 }}>
+        {ROUTES.map((r) => {
+          const E = ethicsOf(r.risk);
+          const col = E >= 60 ? 'var(--veyra-teal)' : E >= 40 ? 'var(--gilt)' : 'var(--ember)';
+          return (
+            <button key={r.id} className={`route-row ${draft.route === r.id ? 'on' : ''}`} onClick={() => choose(r.id)} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(undefined)}>
+              <span style={{ width: 12, height: 12, borderRadius: 6, background: col, flex: '0 0 12px' }} />
+              <b style={{ flex: 1, textAlign: 'left' }}>{draft.route === r.id ? '✓ ' : ''}{r.name}</b>
+              <span className="num">{r.days} days</span>
+              <span style={{ color: col, fontWeight: 800, width: 74, textAlign: 'right' }}>{E >= 60 ? 'Safe' : E >= 40 ? 'Some risk' : 'Dangerous'}</span>
+            </button>
+          );
+        })}
       </div>
-      {h?.envoy === 'leviathan_pilot' && <p className="chip aurora">Leviathan Pilot: −15% shipping risk on every route</p>}
-      <Divider label="About this choice" />
-      <Dossier id={focus && (PROCESSOR_BY_ID[focus]?.kind === 'carrier' || ROUTE_BY_ID[focus]) ? focus : draft.route || undefined} />
-    </>
+      {pilot && <p className="chip aurora" style={{ marginTop: 10 }}>Your Leviathan Pilot makes every route 15% safer.</p>}
+    </div>
   );
 }
 
 export function PassageStage() {
   const draft = useGame((s) => s.draft);
-  const go = useGame((s) => s.go);
-  const draftCost = useGame((s) => s.draftCost);
+  const next = useNext('preview');
+  const blocked = useBlocked();
+  const shipStep = !draft.carrier;
   return (
     <div className="stage">
-      <Footer><BudgetAndAudit /><Btn primary small disabled={!draft.carrier || !draft.route || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Inspect &amp; ship</Btn></Footer>
+      <GuideBar step={`Step 4 of 4 · Shipping · part ${shipStep ? 1 : 2} of 2`} title={shipStep ? 'Who will carry your product?' : 'Which way should the ship sail?'}
+        doNow={shipStep ? <>Hire a shipping company. Press <b>Inspect the ship</b> to climb aboard and check it.</> : <>Now pick a sea route on the map (right). Short routes are cheaper but some pass through danger zones.</>} />
       <Companion />
-      <NextCTA ready={!!draft.carrier && !!draft.route} label={draftCost() > TUNING.roundBudget ? 'Over budget: pick cheaper' : 'Inspect your product'} hint="Shipping is set. Take a look at what you built before it ships." onGo={() => { if (draftCost() <= TUNING.roundBudget) go('preview'); }} />
-      <Panel chapter="Step 4 of 4 · Shipping" title="Choose a shipping company and a sea route"><PassagePicker /></Panel>
+      <AutoNext ready={!!draft.carrier && !!draft.route} blocked={blocked} label={next.label} onGo={next.go} />
+      <Panel title={shipStep ? 'Shipping companies' : 'Plan the voyage'}>
+        {!shipStep && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '8px 12px', borderRadius: 12, background: 'rgba(60,242,214,.08)', border: '1px solid rgba(60,242,214,.4)' }}>
+            <span style={{ fontSize: 16 }}>✓ Ship: <b>{PROCESSOR_BY_ID[draft.carrier].brand}</b></span>
+            <button className="btn small" onClick={() => setDraft((c) => { c.carrier = ''; })}>Change ship</button>
+          </div>
+        )}
+        {shipStep ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {CARRIERS.map((c) => <OptionCard key={c.id} id={c.id} kind="ship" chosen={draft.carrier === c.id} price={roundPrice(c.id)}
+              extra={<span>{c.archetype}</span>} quick={() => setDraft((x) => { x.carrier = c.id; })} visitLabel="Inspect the ship" />)}
+          </div>
+        ) : <RoutePlanner />}
+      </Panel>
     </div>
   );
 }
 
-// ───────── Rounds 2–5 · Adjust ─────────
+// ───────── Rounds 2+ · Review ─────────
 export function AdjustStage() {
   const g = useGame((s) => s.game);
   const draft = useGame((s) => s.draft);
   const go = useGame((s) => s.go);
-  const draftCost = useGame((s) => s.draftCost);
   const set = useGame((s) => s.set);
   const h = useHuman();
-  const [tab, setTab] = useState<'sites' | 'refiners' | 'forge' | 'passage'>('sites');
-  useEffect(() => { useGame.getState().say('adjust'); }, []);
+  const blocked = useBlocked();
+  useEffect(() => { useGame.getState().say('adjust'); set({ editing: false }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!g || !h) return null;
   const changed = diffSlots(h.chain, draft, g.product);
   const oracle = h.envoy === 'glass_oracle' ? peekNextCategory(g) : undefined;
   const complete = isChainComplete(draft, g.product);
+  const edit = (stage: Stage, mineral?: Mineral) => { set({ editing: true, ...(mineral ? { atlasMineral: mineral } : {}) }); go(stage); };
+  const Row = ({ what, id, onChange, note }: { what: string; id?: string; onChange: () => void; note?: string }) => {
+    const i = id ? info(id) : undefined;
+    const E = id && i ? ethicsOf(visibleRisk(id, h.revealed.has(id))) : 0;
+    return (
+      <div className="qcard" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px' }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 13.5, color: 'rgba(255,244,222,.75)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{what}</div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>{i?.label ?? '—'}{note && <span className="chip gilt" style={{ marginLeft: 8, fontSize: 12 }}>{note}</span>}</div>
+        </div>
+        {i && <Score E={E} size="sm" />}
+        <button className="btn small" onClick={onChange}>Change</button>
+      </div>
+    );
+  };
   return (
     <div className="stage">
-      <Footer>
-        <BudgetAndAudit />
-        <span className="muted" style={{ fontSize: 12.5 }}>{changed.length} change{changed.length === 1 ? '' : 's'} · switching costs <span className="num">{money(changed.length * TUNING.switchCost)}</span></span>
-        <Btn small onClick={() => set({ draft: cloneChain(h.chain) })} disabled={!changed.length}>Undo changes</Btn>
-        <Btn primary small disabled={!complete || draftCost() > TUNING.roundBudget} onClick={() => go('preview')}>Inspect & ship round {g.round}</Btn>
-      </Footer>
+      <GuideBar step={`Round ${g.round} of ${g.config.rounds} · Review`} title="Keep your suppliers, or change some?"
+        doNow={<>Here is everything you are using. Press <b>Change</b> next to anything to swap it (each swap costs {money(TUNING.switchCost)}). Or just press <b>Keep it and ship</b>.</>}
+        extra={oracle && <p style={{ fontSize: 15.5, margin: '0 0 8px' }}>🔮 Your Glass Oracle senses the next world event will be about <b>{oracle}</b>.</p>} />
       <Companion />
-      <Panel chapter={`Round ${g.round} of ${g.config.rounds} · Adjust`} title="Change suppliers, audit them, or keep what works">
-        
-        <div className="tabs" style={{ marginBottom: 12 }}>
-          {(['sites', 'refiners', 'forge', 'passage'] as const).map((t) => <button key={t} className={`tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>)}
+      <Panel title="Your supply chain right now">
+        <div style={{ display: 'grid', gap: 8 }}>
+          {g.product.bom.map(({ mineral: m }) => {
+            const p = (draft.sites[m] ?? []).slice().sort((a, b) => b.share - a.share);
+            return <Row key={`s-${m}`} what={`${MINERAL_LABEL[m]} mine`} id={p[0]?.siteId} note={p.length > 1 ? `+${p.length - 1} more` : undefined} onChange={() => edit('atlas', m)} />;
+          })}
+          {g.product.bom.map(({ mineral: m }) => {
+            const t = draft.terms?.[m];
+            return <Row key={`r-${m}`} what={`${MINERAL_LABEL[m]} refinery`} id={draft.refiners[m]} note={t && t !== 'standard' ? REFINER_TERMS[t].name : undefined} onChange={() => edit('refinery', m)} />;
+          })}
+          <Row what="Factory" id={draft.forge} onChange={() => edit('forge')} />
+          <Row what="Shipping company" id={draft.carrier} onChange={() => { setDraft((c) => { c.carrier = ''; }); edit('passage'); }} />
+          <Row what="Sea route" id={draft.route} onChange={() => edit('passage')} />
         </div>
-        {tab === 'sites' && <SitePicker />}
-        {tab === 'refiners' && <RefinerPicker />}
-        {tab === 'forge' && <ForgePicker />}
-        {tab === 'passage' && <PassagePicker />}
+        <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 12, background: 'rgba(7,6,26,.5)', border: '1px solid var(--mist)', fontSize: 16 }}>
+          Ethics score of your whole chain: <Score E={draftE(draft, h.revealed)} size="sm" /><br />
+          {changed.length ? <>You changed {changed.length} thing{changed.length === 1 ? '' : 's'}: switching costs <b className="num">{money(changed.length * TUNING.switchCost)}</b>.</> : 'No changes yet.'}
+        </div>
+        <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+          <button className="btn primary" style={{ flex: 1 }} disabled={!complete || !!blocked} onClick={() => go('preview')}>{changed.length ? 'Ship with these changes →' : 'Keep it and ship →'}</button>
+          {changed.length > 0 && <button className="btn" onClick={() => set({ draft: cloneChain(h.chain) })}>Undo my changes</button>}
+        </div>
+        {blocked && <p style={{ color: 'var(--ember)', fontWeight: 800, fontSize: 16 }}>{blocked}</p>}
+        {!complete && <p style={{ color: 'var(--ember)', fontWeight: 800, fontSize: 16 }}>Something is missing. Press Change on the empty line.</p>}
       </Panel>
     </div>
   );

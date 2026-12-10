@@ -9,28 +9,12 @@ import { KIND_LABEL, PLAIN, money, recommend, responsesFor, unitsOf, type Findin
 import { TUNING, allocationEfficiency, brandPremium, chainComponents, eChainOf } from '@/engine/scoring';
 import { POOLS, type MarketAllocation, type Pool } from '@/engine/types';
 import { audio } from '@/lib/audio';
+import { POOL_COLOR, POOL_COUNTRIES, POOL_NAME, POOL_PORTS, ROUTE_POINT, bez, ctrl, loadCountries, unwrap, type Geo, type Pt } from '@/lib/worldmap';
 import { useGame } from '@/lib/store';
 import { CountUp, Divider, RISK_PLAIN, Sigil, ethicsVerdict } from '../ui/kit';
 import { EnvoyFigure, priceVsAverage } from '../ui/Companion';
 import { Investigation, findingsSummary } from '../ui/Investigation';
 import { EVENT_PLACE, Vista, vistaFor, type EventKind } from '../vista/Vista';
-
-const POOL_NAME: Record<Pool, string> = { NA: 'North America', EU: 'Europe', APAC: 'Asia-Pacific' };
-const POOL_COUNTRIES: Record<Pool, string[]> = {
-  NA: ['United States of America', 'Canada', 'Mexico'],
-  EU: ['Germany', 'France', 'Netherlands', 'Italy', 'Spain', 'Poland', 'Sweden', 'Belgium', 'Austria', 'Czechia', 'Denmark', 'Finland', 'Portugal', 'Ireland'],
-  APAC: ['Japan', 'South Korea', 'Australia', 'China', 'India', 'Taiwan', 'Indonesia', 'Vietnam'],
-};
-const POOL_PORTS: Record<Pool, { latLng: [number, number] }> = {
-  NA: { latLng: [36, -100] },
-  EU: { latLng: [51.9, 6] },
-  APAC: { latLng: [30, 132] },
-};
-const POOL_COLOR: Record<Pool, string> = { NA: '#FFD36B', EU: '#3CF2D6', APAC: '#FF8AD0' };
-const ROUTE_POINT: Record<string, [number, number]> = {
-  route_suez: [29, 33], route_cape: [-35, 19], route_malacca: [2.5, 101.5], route_hormuz: [26.5, 56.3],
-  route_panama: [9, -79.6], route_transpacific: [32, 178], route_nsr: [76, 100],
-};
 
 function MarketSplit() {
   const g = useGame((s) => s.game);
@@ -134,35 +118,6 @@ export function PreviewStage() {
 }
 
 // ───────── The voyage: a sealed chest crosses the world to your markets ─────────
-type Geo = { name: string; d: string }[];
-function unwrapRing(ring: number[][]): number[][] {
-  let prev = ring[0][0], shift = 0;
-  return ring.map(([x, y]) => { const d = x + shift - prev; if (d > 180) shift -= 360; else if (d < -180) shift += 360; prev = x + shift; return [x + shift, y]; });
-}
-let geoCache: Promise<Geo> | null = null;
-function loadCountries(): Promise<Geo> {
-  if (!geoCache) {
-    geoCache = Promise.all([import('topojson-client'), import('world-atlas/countries-110m.json')]).then(([{ feature }, topo]) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const world = (topo as any).default ?? topo;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const fc = feature(world, world.objects.countries) as any;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return fc.features.map((f: any) => {
-        const polys: number[][][][] = f.geometry?.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry?.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-        const d = polys.flatMap((poly) => poly.map((ring) => (ring[0][1] < -58 ? '' : 'M' + unwrapRing(ring).map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join('L') + 'Z'))).join('');
-        return { name: f.properties?.name ?? '', d };
-      });
-    });
-  }
-  return geoCache;
-}
-
-const unwrap = (lng: number, ref: number) => { let l = lng; while (l - ref > 180) l -= 360; while (ref - l > 180) l += 360; return l; };
-type Pt = [number, number]; // [x = lng, y = −lat]
-const bez = (a: Pt, c: Pt, b: Pt, t: number): Pt => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
-const ctrl = (a: Pt, b: Pt): Pt => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0]; return [mx, my - Math.abs(dx) * 0.18]; };
-
 function Chest({ x, y, s, open, glow }: { x: number; y: number; s: number; open: boolean; glow: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -377,6 +332,9 @@ export function MarketStage() {
             })}
           </div>
         </div>
+        <div style={{ marginTop: 14, padding: '12px 16px', borderRadius: 14, background: 'rgba(217,178,107,.1)', border: '2px solid var(--hair)', fontSize: 16 }}>
+          🏆 <b>How to win:</b> your profit goes into your bank account. At the end, the winner has the highest <b>final score</b>: what the company is worth (money minus the risks still hanging over it) plus prize money from <b>ethics awards</b> (cleanest supply chain, best for workers, greenest and more). A clean chain can beat a richer, riskier one.
+        </div>
         <div style={{ display: 'flex', justifyContent: 'center', margin: '18px 0 10px' }}>
           <button className="btn primary next-cta" onClick={() => go('event')}>Next: problems arise around the world →</button>
         </div>
@@ -515,9 +473,15 @@ export function EventStage() {
               {c.exposed && !ev.positive && !ev.deterministic && <div style={{ fontSize: 15, marginTop: 4 }}>Your suppliers involved: <b>{yourStuff.join(', ')}</b></div>}
               {c.exposed && !ev.positive && !ev.deterministic && <SeverityMeter c={c} />}
               {c.exposed && ev.deterministic && !ev.positive && <div style={{ fontSize: 15, marginTop: 4 }}>Your chain’s real ethics score is below the new legal standard of 70.</div>}
+              {!c.exposed && !ev.positive && c.ripple && c.ripple.cost > 0 && (
+                <div style={{ fontSize: 15.5, marginTop: 6, lineHeight: 1.45 }}>
+                  But world events hit everyone a little. Knock-on costs (higher prices, slower deliveries) cost you <b className="num" style={{ color: 'var(--gilt)' }}>{money(c.ripple.cost)}</b> this round.{' '}
+                  <span style={{ color: c.ripple.k > 1 ? 'var(--ember)' : 'var(--veyra-teal)' }}>{c.ripple.k > 1.05 ? 'That is bigger than average because your suppliers are risky.' : c.ripple.k < 0.85 ? 'That is smaller than average because your suppliers are clean.' : 'That is about average for your suppliers.'}</span>
+                </div>
+              )}
               {c.botHits.length > 0 && (
                 <div style={{ fontSize: 14, marginTop: 6, color: 'rgba(234,248,255,.85)' }}>
-                  {c.botHits.map((x) => <div key={x.playerId}>{ev.positive ? '✦' : '▲'} <b>{g.players.find((p) => p.id === x.playerId)?.house}</b> {ev.positive ? 'benefits' : 'was hit'}{!ev.positive && x.severity && x.severity !== 1 ? <span style={{ color: sevColor(x.severity) }}> (damage ×{x.severity.toFixed(1)})</span> : null}: {x.notes.map(plainNote).join('; ') || 'affected'}</div>)}
+                  {c.botHits.map((x) => <div key={x.playerId}>{ev.positive ? '✦' : '▲'} <b>{g.players.find((p) => p.id === x.playerId)?.house}</b> {ev.positive ? 'benefits' : x.ripple ? 'felt knock-on costs' : 'was hit directly'}{!ev.positive && x.severity && x.severity !== 1 ? <span style={{ color: sevColor(x.severity) }}> (damage ×{x.severity.toFixed(1)})</span> : null}: {x.notes.map(plainNote).join('; ') || 'affected'}</div>)}
                 </div>
               )}
               {c.botHits.length === 0 && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>No competitor was {ev.positive ? 'eligible' : 'hit'}.</div>}

@@ -6,7 +6,7 @@ import { CARRIERS, FORGES, PROCESSOR_BY_ID, ROUTES, ROUTE_BY_ID, refinersFor } f
 import { SITE_BY_ID, sitesFor } from './data/sites';
 import { addRisk, ethicsOf } from './risk';
 import { TUNING, chainComponents, eChainOf, type Component } from './scoring';
-import { applyEffects, componentsOf, exposureOf, gameRng, perk, playerMods, resolveEvents, severityDetail, type GameState } from './game';
+import { applyEffects, componentsOf, exposureOf, gameRng, perk, playerMods, resolveEvents, rippleFor, severityDetail, type GameState } from './game';
 import { POOLS, type EventHit, type Mineral, type PlayerState, type Pool, type RiskAxis } from './types';
 
 /** Game money is shown as dollars: 1 point = $10k. */
@@ -49,7 +49,7 @@ export const PLAIN: Record<string, { title: string; what: string; real: string }
 };
 
 export interface Severity { sev: number; worst?: Component; axis?: RiskAxis; risk: number }
-export interface Crisis { eventId: string; kind: CrisisKind; exposed: boolean; matched: Component[]; botHits: EventHit[]; severity: Severity }
+export interface Crisis { eventId: string; kind: CrisisKind; exposed: boolean; matched: Component[]; botHits: EventHit[]; severity: Severity; ripple?: { cost: number; k: number; risk: number } }
 
 function humanHit(ev: EventDef, comps: Component[], p: PlayerState): { exposed: boolean; matched: Component[] } {
   if (ev.deterministic) {
@@ -75,7 +75,10 @@ export function planCrises(g: GameState, n = 3): Crisis[] {
   if (chosen.length < n) chosen.push(...exposed.slice(2, 2 + n - chosen.length));
   chosen.sort((a, b) => a.r - b.r);
   const res = resolveEvents(g, chosen.map((c) => c.ev.id), (p) => p.isBot);
-  return chosen.map((c) => ({ eventId: c.ev.id, kind: CRISIS_KIND[c.ev.id] ?? 'government', exposed: c.hit.exposed, matched: c.hit.matched, botHits: res.hits.filter((x) => x.eventId === c.ev.id), severity: c.hit.exposed ? severityDetail(c.ev, c.hit.matched) : { sev: 1, risk: 0 } }));
+  // Every bad event costs the player something: if none of their suppliers is directly involved, they pay the knock-on cost now.
+  const ripples = new Map<string, { cost: number; k: number; risk: number }>();
+  for (const c of chosen) if (!c.hit.exposed && !c.ev.positive) { const rp = rippleFor(g, h, c.ev); h.pendingCosts += rp.cost; ripples.set(c.ev.id, rp); }
+  return chosen.map((c) => ({ ripple: ripples.get(c.ev.id), eventId: c.ev.id, kind: CRISIS_KIND[c.ev.id] ?? 'government', exposed: c.hit.exposed, matched: c.hit.matched, botHits: res.hits.filter((x) => x.eventId === c.ev.id), severity: c.hit.exposed ? severityDetail(c.ev, c.hit.matched) : { sev: 1, risk: 0 } }));
 }
 
 // ───────── investigation findings ─────────
@@ -179,7 +182,7 @@ export function responsesFor(g: GameState, p: PlayerState, c: Crisis, findings?:
       return [{ id: 'ok', label: 'Understood', tone: 'neutral', cost: 0, lines: [`You don’t qualify: this needs ${need}.`, winners.length ? `${winners.join(' and ')} qualified and benefit.` : 'None of your competitors qualified either.'],
         run: () => ({ headline: 'Nothing changes for you this time', good: false, lines: [`To benefit next time, you need ${need}.`] }) }];
     }
-    const hitRivals = c.botHits.filter((x) => !EVENT_BY_ID[x.eventId].positive).length;
+    const hitRivals = c.botHits.filter((x) => !EVENT_BY_ID[x.eventId].positive && !x.ripple).length;
     const axes = ev.axis;
     const comps = componentsOf(g, p);
     const lurking = comps.filter((x) => x.hasHidden && !p.revealed.has(x.optionId));

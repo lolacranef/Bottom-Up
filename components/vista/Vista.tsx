@@ -1051,9 +1051,16 @@ function EventLayer({ kind, positive }: { kind: EventKind; positive?: boolean })
   }
 }
 
-export function Vista({ spec, E, event, height, label = true, compact = false }: {
+export type VistaPart = 'all' | 'back' | 'mid' | 'front';
+
+export function Vista({ spec, E, event, height, label = true, compact = false, part = 'all', fill = false }: {
   spec: VistaSpec; E: number; event?: { kind: EventKind; positive?: boolean }; height?: number; label?: boolean; compact?: boolean;
+  /** Render only one depth layer, for stacking into a 3D parallax scene. */
+  part?: VistaPart;
+  /** Fill the parent completely (full-screen views). */
+  fill?: boolean;
 }) {
+  const on = (layer: Exclude<VistaPart, 'all'>) => part === 'all' || part === layer;
   const rawId = useId();
   const uid = `v${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
   const t = THEME[spec.biome] ?? THEME.steppe;
@@ -1076,7 +1083,7 @@ export function Vista({ spec, E, event, height, label = true, compact = false }:
   const showSea = spec.structure === 'sea';
   const midFill = showSea ? undefined : `url(#${uid}midG)`;
   return (
-    <div className="vista" style={{ position: 'relative', width: '100%', aspectRatio: height ? undefined : `${W} / ${H}`, height, borderRadius: compact ? 10 : 14, overflow: 'hidden', border: '1px solid var(--hair)' }}>
+    <div className="vista" style={fill ? { position: 'absolute', inset: 0 } : { position: 'relative', width: '100%', aspectRatio: height ? undefined : `${W} / ${H}`, height, borderRadius: compact ? 10 : 14, overflow: 'hidden', border: '1px solid var(--hair)' }}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style={{ display: 'block' }} aria-hidden>
         <defs>
           <linearGradient id={`${uid}sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={t.sky[0]} /><stop offset=".5" stopColor={t.sky[1]} /><stop offset=".72" stopColor={t.sky[2]} /></linearGradient>
@@ -1098,6 +1105,7 @@ export function Vista({ spec, E, event, height, label = true, compact = false }:
           <radialGradient id={`${uid}smoke`}><stop offset="0" stopColor="#5A5060" stopOpacity=".9" /><stop offset="1" stopColor="#5A5060" stopOpacity="0" /></radialGradient>
           <linearGradient id={`${uid}ray`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".22" /><stop offset="1" stopColor="#FFFFFF" stopOpacity="0" /></linearGradient>
         </defs>
+        {on('back') && <>
         <rect width={W} height={H} fill={`url(#${uid}sky)`} />
         {art.stars.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" opacity=".75" className={i % 5 === 0 ? 'v-pulse' : undefined} />)}
         <rect width={W} height={H} fill={`url(#${uid}sun)`} />
@@ -1108,6 +1116,8 @@ export function Vista({ spec, E, event, height, label = true, compact = false }:
         {t.snow && <path d={art.far} fill="#FFFFFF" opacity=".16" />}
         <Landmark biome={spec.biome} t={t} uid={uid} layer="back" sea={showSea} dirty={dirty} r={art.land} />
         <rect y="140" width={W} height="80" fill={`url(#${uid}haze)`} />
+        </>}
+        {on('mid') && <>
         {!showSea && <path d={art.far2} fill={`url(#${uid}far2G)`} />}
         {t.rays && [0, 1, 2].map((i) => (
           <polygon key={i} points={`${150 + i * 120},0 ${190 + i * 120},0 ${300 + i * 150},${H} ${200 + i * 150},${H}`} fill={`url(#${uid}ray)`} opacity=".7" className="v-pulse" style={{ animationDelay: `${i * 0.9}s`, animationDuration: '5s' }} />
@@ -1117,6 +1127,8 @@ export function Vista({ spec, E, event, height, label = true, compact = false }:
         {showSea ? <Sea spec={spec} t={t} E={E} /> : (t.sea && <rect x="0" y="292" width={W} height="28" fill={t.sea} opacity=".7" />)}
         <Landmark biome={spec.biome} t={t} uid={uid} layer="front" sea={showSea} dirty={dirty} r={art.land} />
         {!showSea && <Structure spec={spec} t={t} E={E} uid={uid} />}
+        </>}
+        {on('front') && <>
         {!showSea && <path d={`M0,${H} L0,292 C160,282 300,300 460,288 C540,284 600,290 ${W},286 L${W},${H} Z`} fill={`url(#${uid}nearG)`} />}
         <FloraSide kind={t.fg} side="l" c={t.flora} c2={t.accent} wilted={dirty} r={art.fl} uid={uid} />
         <FloraSide kind={t.fg} side="r" c={t.flora} c2={t.accent} wilted={dirty} r={art.fr} uid={uid} />
@@ -1126,8 +1138,9 @@ export function Vista({ spec, E, event, height, label = true, compact = false }:
         {dirty && !event && <rect width={W} height={H} fill="#FF4D3D" opacity=".08" />}
         {dirty && !event && [0, 1, 2].map((i) => <ellipse key={i} cx={200 + i * 140} cy={140 + (i % 2) * 20} rx="150" ry="46" fill={`url(#${uid}smoke)`} opacity=".55" className="v-drift" filter={`url(#${uid}soft)`} />)}
         {event && <EventLayer kind={event.kind} positive={event.positive} />}
+        </>}
       </svg>
-      {label && (
+      {label && part === 'all' && (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: compact ? '14px 8px 5px' : '22px 12px 8px', background: 'linear-gradient(transparent, rgba(7,6,26,.85))', fontSize: compact ? 11 : 12.5, color: 'rgba(234,248,255,.9)', letterSpacing: '.04em' }}>
           {spec.place}
         </div>

@@ -76,24 +76,15 @@ export function Threshold() {
 }
 
 // ───────── 01 · Envoy ─────────
-const LOCKS: Partial<Record<EnvoyId, { by: string[]; hint: string }>> = {
-  glass_oracle: { by: ['quiet_assayer', 'hedged_pragmatist', 'long_game_architect'], hint: 'Earn The Quiet Assayer, The Hedged Pragmatist or The Long-Game Architect' },
-  moth_sovereign: { by: ['lantern_sovereign', 'long_game_architect'], hint: 'Earn The Lantern Sovereign or The Long-Game Architect' },
-};
-
 export function EnvoyStage() {
   const [i, setI] = useState(0);
   const set = useGame((s) => s.set);
   const go = useGame((s) => s.go);
-  const [earned, setEarned] = useState<string[]>([]);
-  useEffect(() => setEarned(codex.titles()), []);
   const e = ENVOYS[i];
-  const lock = LOCKS[e.id];
-  const locked = !!lock && !lock.by.some((t) => earned.includes(t)) && !codex.unlockedAll();
   const nav = (d: number) => { audio.click(); setI((i + d + ENVOYS.length) % ENVOYS.length); };
   return (
     <div className="stage" onKeyDown={(ev) => { if (ev.key === 'ArrowRight') nav(1); if (ev.key === 'ArrowLeft') nav(-1); }}>
-      <StageHeader chapter="Step 1 · Your guide" title="Choose your guide" sub="Your guide walks you through the game, explains every choice in plain words, and has a special ability." />
+      <StageHeader chapter="Step 1 · Your guide" title="Choose your guide" sub="Every character can be played. Your guide walks you through the game, explains every choice in plain words, and has a special ability." />
       <div style={{ position: 'absolute', top: '30%', left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 28 }}>
         <button className="btn small" style={{ fontFamily: 'var(--font-manrope)', fontSize: 18, letterSpacing: 0 }} onClick={() => nav(-1)} aria-label="Previous envoy">←</button>
         <div className="glass" style={{ width: 460, padding: 28, textAlign: 'center', position: 'relative', overflow: 'hidden', animation: 'rise .6s ease both' }} key={e.id}>
@@ -103,9 +94,8 @@ export function EnvoyStage() {
           <Divider label="Special ability" />
           <p style={{ color: e.color, fontSize: 16 }}>{PERK_PLAIN[e.id]}</p>
           <div className="muted italiana" style={{ fontSize: 11 }}>Trail · {e.trail}</div>
-          {locked && <p className="chip violet" style={{ marginTop: 12 }}>Locked: {lock!.hint}</p>}
           <div style={{ marginTop: 18 }}>
-            <Btn primary disabled={locked} onClick={() => { set({ envoy: e.id }); useGame.getState().say('greet'); go('house'); }}>Walk with {e.name.replace('The ', '')}</Btn>
+            <Btn primary onClick={() => { set({ envoy: e.id }); useGame.getState().say('greet'); go('house'); }}>Play as {e.name.replace('The ', '')}</Btn>
           </div>
         </div>
         <button className="btn small" style={{ fontFamily: 'var(--font-manrope)', fontSize: 18, letterSpacing: 0 }} onClick={() => nav(1)} aria-label="Next envoy">→</button>
@@ -177,10 +167,10 @@ export function HouseStage() {
 
   return (
     <div className="stage">
-      <StageHeader chapter="Step 2 · Your company" title="Name your company" sub="Type a name, or spin for a random one." />
+      <StageHeader chapter="Step 2 · Your company" title="Name your company" sub="Type a name, or press Suggest a name for a random one." />
       <div className="glass" style={{ position: 'absolute', top: '29%', left: '50%', transform: 'translateX(-50%)', width: 640, padding: 28 }}>
         <div className="tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
-          <button className={`tab ${mode === 'loom' ? 'active' : ''}`} onClick={() => setMode('loom')}>Spin the Loom</button>
+          <button className={`tab ${mode === 'loom' ? 'active' : ''}`} onClick={() => setMode('loom')}>Suggest a name</button>
           <button className={`tab ${mode === 'type' ? 'active' : ''}`} onClick={() => setMode('type')}>Type a name</button>
         </div>
         {mode === 'loom' ? (
@@ -194,24 +184,24 @@ export function HouseStage() {
                     <div className="muted hero" style={{ fontSize: 16, opacity: 0.35 }}>{reel[(idx[r] + 1) % reel.length]}</div>
                   </div>
                   <button className={`tab ${locks[r] ? 'active' : ''}`} style={{ marginTop: 8 }} onClick={() => setLocks(locks.map((l, k) => (k === r ? !l : l)))} aria-pressed={locks[r]}>
-                    {locks[r] ? '🔒 Locked' : 'Lock reel'}
+                    {locks[r] ? '🔒 Kept' : 'Keep this part'}
                   </button>
                 </div>
               ))}
             </div>
-            <div style={{ textAlign: 'center', marginTop: 16 }}><Btn onClick={spin} disabled={spinning}>Spin the Loom</Btn></div>
+            <div style={{ textAlign: 'center', marginTop: 16 }}><Btn onClick={spin} disabled={spinning}>Suggest a name</Btn></div>
           </>
         ) : (
           <input type="text" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="House of…" maxLength={40} autoFocus aria-label="Company name" />
         )}
-        <Divider label="Your seal" />
+        <Divider label="Your logo" />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
           <Sigil name={name || 'House'} size={72} />
           <div className="hero" style={{ fontSize: 30, fontStyle: 'italic' }}>{name || '…'}</div>
         </div>
-        {!valid && name.length > 0 && <p style={{ color: 'var(--ember)', textAlign: 'center' }}>That name cannot be embossed. Try another.</p>}
+        {!valid && name.length > 0 && <p style={{ color: 'var(--ember)', textAlign: 'center' }}>That name is not allowed. Try another.</p>}
         <div style={{ textAlign: 'center', marginTop: 16 }}>
-          <Btn primary disabled={!valid || spinning} onClick={() => { set({ house: name }); audio.chime(0.6); go('draw'); }}>Emboss the Seal</Btn>
+          <Btn primary disabled={!valid || spinning} onClick={() => { set({ house: name }); audio.chime(0.6); go('draw'); }}>Use this name →</Btn>
         </div>
       </div>
     </div>

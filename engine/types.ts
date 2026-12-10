@@ -98,9 +98,13 @@ export interface Envoy {
 
 export interface SiteShare { siteId: string; share: number }
 
+/** Contract terms agreed with a refinery: cheapest deal, standard, or a clean-power clause. */
+export type RefinerTerms = 'cheap' | 'standard' | 'clean';
+
 export interface Chain {
   sites: Partial<Record<Mineral, SiteShare[]>>;
   refiners: Partial<Record<Mineral, string>>;
+  terms?: Partial<Record<Mineral, RefinerTerms>>;
   forge: string;
   carrier: string;
   route: string;
@@ -201,6 +205,8 @@ export interface EventHit {
   exposure: number;
   /** Damage multiplier from the true risk of the suppliers involved (1 = normal). */
   severity?: number;
+  /** True when the company wasn't directly involved and only paid the industry-wide knock-on cost. */
+  ripple?: boolean;
   loss: number;
   notes: string[];
 }
